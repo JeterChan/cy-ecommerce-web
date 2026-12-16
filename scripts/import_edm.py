@@ -1,0 +1,395 @@
+#!/usr/bin/env python3
+"""
+駿英企業社 EDM JSON -> PostgreSQL SQL Seed 轉換與匯入腳本
+
+功能：
+1. 讀取三份已解析的 EDM JSON（2026_春節、2025_聖誕節、駿英-202609，共 2,730 筆）。
+2. 自動清洗價格（市價/特價/未標價）、計價單位、長寬高公分（材積）、電壓/瓦數/燈數 JSONB、
+   滿額折扣資格（排除電子/擴音機/垃圾子車與單價>=10000）、庫存狀態與銷售旗標。
+3. 處理跨期重複商品編號：名稱相符者自動合併至同一 SKU 並於 catalog_items 留存跨期紀錄；
+   同號異物者自動加上期別後綴避免衝突，同時保留原期別印刷編號。
+4. 輸出單一交易包裝的 SQL 檔（db/02_seed_edm.sql），可直接匯入 PostgreSQL。
+
+使用方式：
+  python3 scripts/import_edm.py
+  docker compose exec -T postgres psql -U cy_admin -d cy_ecommerce -v ON_ERROR_STOP=1 < db/02_seed_edm.sql
+"""
+
+import json
+import os
+import re
+import uuid
+from collections import Counter
+
+NAMESPACE = uuid.UUID("a3f9c4b2-5e1d-4a8e-9b2c-7d1e6f0a8b3c")
+
+EDITIONS = [
+    {
+        "code": "2026_spring",
+        "title": "駿英企業社 2026 春節 EDM",
+        "published_at": "2026-01-01",
+        "folder_name": "2026_春節",
+        "json_path": "/Users/jeterchan/Desktop/駿英EDM/2026_春節/edm_2026_products.json",
+        "festival_tag": "春節",
+        "default_cat": "春節與節慶裝飾",
+        "discount_policy": "訂購滿10000元打96折、滿20000元打92折、滿40000元打88折、滿80000元打84折、滿120000元打8折；未滿1500元運費100元（電子產品、擴音機系列、垃圾子車及單價10000元不適用累計優惠）",
+    },
+    {
+        "code": "2025_xmas",
+        "title": "駿英企業社 2025 聖誕節 EDM",
+        "published_at": "2025-10-01",
+        "folder_name": "2025_聖誕節",
+        "json_path": "/Users/jeterchan/Desktop/駿英EDM/2025_聖誕節/edm_2025_聖誕節_products.json",
+        "festival_tag": "聖誕節",
+        "default_cat": "聖誕節與燈飾佈置",
+        "discount_policy": "訂購滿額累進折扣；電子產品、擴音機系列、垃圾子車及單價10000元不適用累計優惠",
+    },
+    {
+        "code": "2026_09",
+        "title": "駿英企業社 2026.09 綜合目錄 EDM",
+        "published_at": "2026-09-01",
+        "folder_name": "駿英-202609",
+        "json_path": "/Users/jeterchan/Desktop/駿英EDM/駿英-202609/edm_202609_products.json",
+        "festival_tag": "常態綜合",
+        "default_cat": "辦公、獎盃與常態用品",
+        "discount_policy": "訂購滿額累進折扣；電子產品、擴音機系列、垃圾子車及單價10000元不適用累計優惠",
+    },
+]
+
+INELIGIBLE_RE = re.compile(r"電子|擴音機|垃圾子車|麥克風|音響|喇叭|擴大機")
+UNIT_RE = re.compile(r"/\s*(個|對|組|支|串|碼|盒|入|顆|份|套|本|包|箱|條|張|台|款|座|棵)")
+
+def uid(key: str) -> str:
+    return str(uuid.uuid5(NAMESPACE, key))
+
+def sql_str(val) -> str:
+    if val is None:
+        return "NULL"
+    s = str(val).replace("'", "''")
+    return f"'{s}'"
+
+def sql_num(val) -> str:
+    if val is None:
+        return "NULL"
+    return str(val)
+
+def sql_bool(val: bool) -> str:
+    return "TRUE" if val else "FALSE"
+
+def sql_json(obj) -> str:
+    return sql_str(json.dumps(obj, ensure_ascii=False)) + "::jsonb"
+
+def slugify(text: str, prefix: str = "") -> str:
+    # Keep ASCII alnum & CJK, replace spaces/punctuation with hyphen
+    s = re.sub(r"[^\w\u4e00-\u9fff-]+", "-", text.strip().lower()).strip("-")
+    base = f"{prefix}-{s}" if prefix else s
+    return base[:140] or "item"
+
+def parse_price(price_text: str):
+    """回傳 (list_price, sale_price, unit)"""
+    if not price_text or "未標示" in price_text:
+        return None, None, "個"
+
+    unit_m = UNIT_RE.search(price_text)
+    unit = unit_m.group(1) if unit_m else "個"
+
+    list_price = None
+    sale_price = None
+
+    m_list = re.search(r"(?:市價|原價|定價)\s*[:：]?\s*\$?\s*(\d+(?:\.\d+)?)", price_text)
+    if m_list:
+        list_price = float(m_list.group(1))
+
+    m_sale = re.search(r"(?:特價|優惠價)\s*[:：]?\s*\$?\s*(\d+(?:\.\d+)?)", price_text)
+    if m_sale:
+        sale_price = float(m_sale.group(1))
+    else:
+        # Fallback: first dollar or 元 number
+        m_any = re.search(r"(?:\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*元)", price_text)
+        if m_any:
+            sale_price = float(m_any.group(1) or m_any.group(2))
+
+    return list_price, sale_price, unit
+
+def parse_dimensions(text: str):
+    """盡力從規格文字抽取 (length_cm, width_cm, height_cm)"""
+    if not text:
+        return None, None, None
+
+    # Pattern 1: 長19X寬7.5X高15cm
+    l = w = h = None
+    ml = re.search(r"長\s*[:：約]?\s*(\d+(?:\.\d+)?)\s*(cm|公分|m|米)?", text, re.I)
+    mw = re.search(r"寬\s*[:：約]?\s*(\d+(?:\.\d+)?)\s*(cm|公分|m|米)?", text, re.I)
+    mh = re.search(r"高\s*[:：約]?\s*(\d+(?:\.\d+)?)\s*(cm|公分|m|米)?", text, re.I)
+
+    def to_cm(m):
+        if not m:
+            return None
+        val = float(m.group(1))
+        u = (m.group(2) or "").lower()
+        if u in ("m", "米"):
+            val *= 100.0
+        return round(val, 2) if val <= 5000 else None
+
+    l, w, h = to_cm(ml), to_cm(mw), to_cm(mh)
+    if any(v is not None for v in (l, w, h)):
+        return l, w, h
+
+    # Pattern 2: 11.5x11.5x15cm or 16X28X23cm
+    m3 = re.search(r"(\d+(?:\.\d+)?)\s*[xX\*×]\s*(\d+(?:\.\d+)?)\s*[xX\*×]\s*(\d+(?:\.\d+)?)\s*(?:cm|公分)", text, re.I)
+    if m3:
+        vals = [round(float(m3.group(i)), 2) for i in (1, 2, 3)]
+        if all(v <= 5000 for v in vals):
+            return vals[0], vals[1], vals[2]
+
+    # Pattern 3: 50x70cm
+    m2 = re.search(r"(\d+(?:\.\d+)?)\s*[xX\*×]\s*(\d+(?:\.\d+)?)\s*(?:cm|公分)", text, re.I)
+    if m2:
+        vals = [round(float(m2.group(i)), 2) for i in (1, 2)]
+        if all(v <= 5000 for v in vals):
+            return vals[0], vals[1], None
+
+    return None, None, None
+
+def parse_specs_json(specs_text: str):
+    out = {}
+    if not specs_text:
+        return out
+    volt = re.findall(r"(110V|220V|USB|太陽能|電池式)", specs_text, re.I)
+    if volt:
+        out["power"] = sorted(set(v.upper() if v.lower().endswith("v") or v.lower() == "usb" else v for v in volt))
+    mw = re.search(r"(\d+(?:\.\d+)?)\s*W\b", specs_text, re.I)
+    if mw:
+        out["watts"] = float(mw.group(1))
+    mled = re.search(r"(\d+)\s*燈", specs_text)
+    if mled:
+        out["led_count"] = int(mled.group(1))
+    mpack = re.search(r"(\d+)\s*入", specs_text)
+    if mpack:
+        out["pack_qty"] = int(mpack.group(1))
+    mmat = re.search(r"材質\s*[:：]?\s*([^；;、\n]+)", specs_text)
+    if mmat:
+        out["material"] = mmat.group(1).strip()
+    return out
+
+def main():
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out_sql = os.path.join(repo_root, "db", "02_seed_edm.sql")
+
+    lines = []
+    lines.append("-- 自動產生之 EDM 匯入 SQL（請透過 scripts/import_edm.py 重新生成）")
+    lines.append("BEGIN;")
+    lines.append("")
+
+    # 1. Tags
+    tag_defs = [
+        ("春節", "spring-festival", "festival"),
+        ("聖誕節", "christmas", "festival"),
+        ("常態綜合", "general-catalog", "festival"),
+        ("售完為止", "while-supplies-last", "fulfillment"),
+        ("隨機出貨", "random-style", "fulfillment"),
+        ("訂製品不可退換", "made-to-order", "fulfillment"),
+        ("出清特價", "clearance", "promo"),
+        ("新品上市", "new-arrival", "promo"),
+        ("台灣製造", "made-in-taiwan", "origin"),
+    ]
+    tag_ids = {}
+    for name, slug, grp in tag_defs:
+        tid = uid(f"tag:{slug}")
+        tag_ids[name] = tid
+        lines.append(
+            f"INSERT INTO tags (id, name, slug, tag_group) VALUES ({sql_str(tid)}, {sql_str(name)}, {sql_str(slug)}, {sql_str(grp)}) ON CONFLICT (slug) DO NOTHING;"
+        )
+    lines.append("")
+
+    # Track categories, products, variants
+    cat_ids = {}  # (parent_key, name) -> id
+    used_cat_slugs = set()
+
+    def ensure_category(name: str, parent_id=None):
+        key = (parent_id or "ROOT", name)
+        if key in cat_ids:
+            return cat_ids[key]
+        cid = uid(f"cat:{parent_id or 'root'}:{name}")
+        base_slug = slugify(name)
+        slug = base_slug
+        n = 2
+        while slug in used_cat_slugs:
+            slug = f"{base_slug}-{n}"
+            n += 1
+        used_cat_slugs.add(slug)
+        eligible = not bool(INELIGIBLE_RE.search(name))
+        lines.append(
+            f"INSERT INTO categories (id, parent_id, name, slug, is_discount_eligible_default) "
+            f"VALUES ({sql_str(cid)}, {sql_str(parent_id)}, {sql_str(name)}, {sql_str(slug)}, {sql_bool(eligible)}) "
+            f"ON CONFLICT (id) DO NOTHING;"
+        )
+        cat_ids[key] = cid
+        return cid
+
+    # SKU registry for cross-edition merging:
+    # sku_code -> {"variant_id": str, "product_id": str, "name": str}
+    sku_registry = {}
+    used_prod_slugs = set()
+    used_sku_codes = Counter()
+
+    stats = Counter()
+
+    for ed in EDITIONS:
+        ed_id = uid(f"edition:{ed['code']}")
+        lines.append(
+            f"INSERT INTO catalog_editions (id, code, title, published_at, source_folder, discount_policy_note) "
+            f"VALUES ({sql_str(ed_id)}, {sql_str(ed['code'])}, {sql_str(ed['title'])}, {sql_str(ed['published_at'])}, "
+            f"{sql_str(ed['folder_name'])}, {sql_str(ed['discount_policy'])}) ON CONFLICT (code) DO NOTHING;"
+        )
+        root_cat_id = ensure_category(ed["default_cat"], None)
+
+        data = json.load(open(ed["json_path"], encoding="utf-8"))
+        for it in data["products"]:
+            stats["raw_items"] += 1
+            raw_pid = (it.get("product_id") or "").strip()
+            pname = (it.get("product_name") or "").strip() or raw_pid or "未命名商品"
+            price_txt = (it.get("price") or "").strip()
+            specs_txt = (it.get("specs") or "").strip()
+            notes_txt = (it.get("notes") or "").strip()
+            cat_txt = (it.get("category") or "").strip()
+            sf = it.get("source_file", "")
+            page = it.get("page")
+            idx = it.get("index")
+
+            sub_cat_id = ensure_category(cat_txt, root_cat_id) if cat_txt else root_cat_id
+
+            # Decide whether to merge into existing SKU (cross-edition same product_id & similar name)
+            merged = False
+            if raw_pid and raw_pid in sku_registry:
+                prev = sku_registry[raw_pid]
+                # If names share core characters (first 3 chars or substring), treat as same master SKU
+                if prev["name"] == pname or prev["name"][:3] == pname[:3] or (prev["name"] in pname) or (pname in prev["name"]):
+                    variant_id = prev["variant_id"]
+                    product_id = prev["product_id"]
+                    merged = True
+                    stats["merged_cross_edition"] += 1
+
+            if not merged:
+                if raw_pid:
+                    base_sku = raw_pid
+                else:
+                    base_sku = f"EDM-{ed['code']}-P{page or 0}-{idx}"
+
+                used_sku_codes[base_sku] += 1
+                if used_sku_codes[base_sku] == 1:
+                    final_sku = base_sku
+                else:
+                    final_sku = f"{base_sku}__{ed['code']}_{idx}"
+
+                product_id = uid(f"prod:{final_sku}")
+                variant_id = uid(f"var:{final_sku}")
+
+                base_slug = slugify(f"{final_sku}-{pname}")
+                pslug = base_slug
+                n = 2
+                while pslug in used_prod_slugs:
+                    pslug = f"{base_slug}-{n}"
+                    n += 1
+                used_prod_slugs.add(pslug)
+
+                list_p, sale_p, unit = parse_price(price_txt)
+                l_cm, w_cm, h_cm = parse_dimensions(specs_txt + " " + pname)
+                specs_obj = parse_specs_json(specs_txt)
+
+                combined_text = f"{cat_txt} {pname} {specs_txt} {notes_txt}"
+                is_clearance = ("售完為止" in combined_text) or ("出清" in combined_text)
+                is_random = ("隨機" in combined_text) or ("不挑" in combined_text)
+                is_mto = ("訂製" in combined_text) or ("不可退換" in combined_text)
+                is_eligible = (not bool(INELIGIBLE_RE.search(combined_text))) and (sale_p is None or sale_p < 10000)
+                status = "clearance" if is_clearance else "active"
+
+                lines.append(
+                    f"INSERT INTO products (id, slug, name, default_category_id) "
+                    f"VALUES ({sql_str(product_id)}, {sql_str(pslug)}, {sql_str(pname)}, {sql_str(sub_cat_id)}) "
+                    f"ON CONFLICT (id) DO NOTHING;"
+                )
+                lines.append(
+                    f"INSERT INTO product_categories (product_id, category_id, is_primary) "
+                    f"VALUES ({sql_str(product_id)}, {sql_str(sub_cat_id)}, TRUE) ON CONFLICT DO NOTHING;"
+                )
+                lines.append(
+                    f"INSERT INTO product_variants ("
+                    f"id, product_id, sku_code, variant_name, list_price, sale_price, unit, is_discount_eligible, "
+                    f"length_cm, width_cm, height_cm, specs_json, specs_text, status, is_random_style, is_made_to_order, notes"
+                    f") VALUES ("
+                    f"{sql_str(variant_id)}, {sql_str(product_id)}, {sql_str(final_sku)}, {sql_str(pname)}, "
+                    f"{sql_num(list_p)}, {sql_num(sale_p)}, {sql_str(unit)}, {sql_bool(is_eligible)}, "
+                    f"{sql_num(l_cm)}, {sql_num(w_cm)}, {sql_num(h_cm)}, {sql_json(specs_obj)}, {sql_str(specs_txt)}, "
+                    f"{sql_str(status)}::sku_status, {sql_bool(is_random)}, {sql_bool(is_mto)}, {sql_str(notes_txt)}"
+                    f") ON CONFLICT (id) DO NOTHING;"
+                )
+
+                # Media
+                cfile = it.get("cropped_image_file", "")
+                csize = it.get("cropped_size_px") or [None, None]
+                local_rel = f"{ed['folder_name']}/{cfile}" if cfile else ""
+                media_url = f"/media/{local_rel}" if local_rel else ""
+                mid = uid(f"media:{variant_id}:primary")
+                lines.append(
+                    f"INSERT INTO product_media (id, product_id, variant_id, url, local_path, alt_text, width_px, height_px, is_primary) "
+                    f"VALUES ({sql_str(mid)}, {sql_str(product_id)}, NULL, {sql_str(media_url)}, {sql_str(local_rel)}, "
+                    f"{sql_str(it.get('photo_description', ''))}, {sql_num(csize[0])}, {sql_num(csize[1])}, TRUE) "
+                    f"ON CONFLICT (id) DO NOTHING;"
+                )
+
+                # Tags
+                item_tags = [ed["festival_tag"]]
+                if is_clearance:
+                    item_tags.append("售完為止")
+                if "出清" in combined_text:
+                    item_tags.append("出清特價")
+                if is_random:
+                    item_tags.append("隨機出貨")
+                if is_mto:
+                    item_tags.append("訂製品不可退換")
+                if "台灣製造" in combined_text or "台灣手工" in combined_text:
+                    item_tags.append("台灣製造")
+                if "新品上市" in combined_text:
+                    item_tags.append("新品上市")
+                for tname in set(item_tags):
+                    lines.append(
+                        f"INSERT INTO product_tags (product_id, tag_id) VALUES ({sql_str(product_id)}, {sql_str(tag_ids[tname])}) ON CONFLICT DO NOTHING;"
+                    )
+
+                if raw_pid and raw_pid not in sku_registry:
+                    sku_registry[raw_pid] = {"variant_id": variant_id, "product_id": product_id, "name": pname}
+                stats["created_skus"] += 1
+                if sale_p is None:
+                    stats["unpriced_skus"] += 1
+                if not is_eligible:
+                    stats["ineligible_skus"] += 1
+
+            # Always insert catalog_items row for full per-edition traceability
+            ci_id = uid(f"ci:{ed['code']}:{idx}")
+            bbox = it.get("bbox_1000")
+            bbox_sql = f"ARRAY[{bbox[0]},{bbox[1]},{bbox[2]},{bbox[3]}]::smallint[]" if bbox and len(bbox) == 4 else "NULL"
+            lines.append(
+                f"INSERT INTO catalog_items ("
+                f"id, edition_id, variant_id, edition_product_code, source_file, page_number, "
+                f"edition_category, edition_price_text, bbox_1000, source_image_path, raw_payload"
+                f") VALUES ("
+                f"{sql_str(ci_id)}, {sql_str(ed_id)}, {sql_str(variant_id)}, {sql_str(raw_pid)}, {sql_str(sf)}, "
+                f"{sql_num(page)}, {sql_str(cat_txt)}, {sql_str(price_txt)}, {bbox_sql}, "
+                f"{sql_str(it.get('source_image_path', ''))}, {sql_json(it)}"
+                f") ON CONFLICT (id) DO NOTHING;"
+            )
+            stats["catalog_items"] += 1
+
+    lines.append("")
+    lines.append("COMMIT;")
+
+    with open(out_sql, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+    print(f"Generated {out_sql} ({os.path.getsize(out_sql)} bytes)")
+    for k, v in sorted(stats.items()):
+        print(f"  {k}: {v}")
+
+if __name__ == "__main__":
+    main()

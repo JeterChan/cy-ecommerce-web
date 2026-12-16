@@ -1,0 +1,157 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { createDb } from "@/db";
+import { products, productVariants, quoteItems, quotes } from "@/db/schema";
+import { createSubmittedQuote, QuoteStateError, QuoteValidationError } from "@/lib/quotes";
+import {
+  getAdminQuoteById,
+  listAdminQuotes,
+  updateAdminQuote,
+} from "@/lib/admin-quotes";
+
+const TEST_DB_URL =
+  process.env.TEST_DATABASE_URL ??
+  "postgresql://cy_admin:cy_dev_password@localhost:5432/cy_ecommerce_test";
+
+const { db, pool } = createDb(TEST_DB_URL);
+
+async function resetTables() {
+  await db.delete(quoteItems);
+  await db.delete(quotes);
+  await db.delete(productVariants);
+  await db.delete(products);
+}
+
+describe("admin-quotes (against real PostgreSQL)", () => {
+  beforeEach(async () => {
+    await resetTables();
+  });
+
+  afterAll(async () => {
+    await resetTables();
+    await pool.end();
+  });
+
+  it("filters quotes by status and searches by quoteNumber, company, contact, or phone", async () => {
+    const [prod] = await db
+      .insert(products)
+      .values({ slug: "adm-list-prod", name: "春節掛飾", isActive: true })
+      .returning();
+    const [variant] = await db
+      .insert(productVariants)
+      .values({
+        productId: prod.id,
+        skuCode: "ADM-01",
+        salePrice: "1000.00",
+        status: "active",
+      })
+      .returning();
+
+    const q1 = await createSubmittedQuote(db, {
+      customerType: "company",
+      companyName: "大豐貿易有限公司",
+      contactName: "陳經理",
+      phone: "0912-000-111",
+      items: [{ variantId: variant.id, quantity: 5 }],
+    });
+
+    const q2 = await createSubmittedQuote(db, {
+      customerType: "government",
+      companyName: "新北市政府",
+      contactName: "林科員",
+      phone: "02-2960-3456",
+      items: [{ variantId: variant.id, quantity: 2 }],
+    });
+
+    await updateAdminQuote(db, q2.id, { status: "cancelled" });
+
+    const submittedOnly = await listAdminQuotes(db, { status: "submitted" });
+    expect(submittedOnly.items).toHaveLength(1);
+    expect(submittedOnly.items[0].id).toBe(q1.id);
+
+    const searchByPhone = await listAdminQuotes(db, { q: "2960-3456" });
+    expect(searchByPhone.items).toHaveLength(1);
+    expect(searchByPhone.items[0].id).toBe(q2.id);
+
+    const searchByNumber = await listAdminQuotes(db, { q: q1.quoteNumber });
+    expect(searchByNumber.items).toHaveLength(1);
+    expect(searchByNumber.items[0].companyName).toBe("大豐貿易有限公司");
+  });
+
+  it("requires pricing unpriced items before quoting, recalculates totals, and supports owner-side accepted transition", async () => {
+    const [prod] = await db
+      .insert(products)
+      .values({ slug: "adm-edit-prod", name: "客製獎座", isActive: true })
+      .returning();
+
+    const [vUnpriced] = await db
+      .insert(productVariants)
+      .values({
+        productId: prod.id,
+        skuCode: "TROPHY-CUSTOM",
+        salePrice: null,
+        isDiscountEligible: true,
+        status: "active",
+      })
+      .returning();
+
+    const created = await createSubmittedQuote(db, {
+      customerType: "company",
+      companyName: "榮耀科技",
+      contactName: "張總監",
+      phone: "0933-888-999",
+      items: [{ variantId: vUnpriced.id, quantity: 10, customRequest: "雷射雕刻" }],
+    });
+
+    const detail = await getAdminQuoteById(db, created.id);
+    expect(detail).not.toBeNull();
+    const itemId = detail!.items[0].id;
+
+    // Cannot transition to quoted while unitPrice is still null
+    await expect(
+      updateAdminQuote(db, created.id, { status: "quoted" }),
+    ).rejects.toThrow(QuoteValidationError);
+
+    // Fill unitPrice=1000, addonFee=500 => eligible line = 10*1000 + 500 = 10,500
+    // Tier 96折 => discount = round(10500 * 0.04) = 420
+    // + shippingFee 300 + extraFee 100 => total = 10500 - 420 + 300 + 100 = 10,480
+    const quoted = await updateAdminQuote(db, created.id, {
+      status: "quoted",
+      shippingFee: 300,
+      extraFee: 100,
+      validUntil: "2027-01-15",
+      paymentMethod: "bank_transfer",
+      internalNotes: "已於 LINE 通知客戶運費",
+      items: [
+        {
+          id: itemId,
+          quantity: 10,
+          unitPrice: 1000,
+          addonFee: 500,
+          customRequest: "雷射雕刻（含版費）",
+        },
+      ],
+    });
+
+    expect(quoted.status).toBe("quoted");
+    expect(quoted.quotedAt).not.toBeNull();
+    expect(quoted.validUntil).toBe("2027-01-15");
+    expect(quoted.internalNotes).toBe("已於 LINE 通知客戶運費");
+    expect(quoted.subtotalEligible).toBe(10_500);
+    expect(quoted.discountRate).toBe(0.96);
+    expect(quoted.discountAmount).toBe(420);
+    expect(quoted.totalAmount).toBe(10_480);
+    expect(quoted.items[0].lineTotal).toBe(10_500);
+
+    // Owner marks accepted on behalf of customer (dual-track confirmation)
+    const accepted = await updateAdminQuote(db, created.id, {
+      status: "accepted",
+    });
+    expect(accepted.status).toBe("accepted");
+    expect(accepted.acceptedAt).not.toBeNull();
+
+    // Accepted quote cannot revert back to submitted
+    await expect(
+      updateAdminQuote(db, created.id, { status: "submitted" }),
+    ).rejects.toThrow(QuoteStateError);
+  });
+});

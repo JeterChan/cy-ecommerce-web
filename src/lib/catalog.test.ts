@@ -1,0 +1,280 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { sql } from "drizzle-orm";
+import { createDb, type AppDb } from "@/db";
+import {
+  catalogEditions,
+  catalogItems,
+  categories,
+  productCategories,
+  productMedia,
+  products,
+  productTags,
+  productVariants,
+  tags,
+} from "@/db/schema";
+import { getCatalogFilters, listCatalogProducts } from "@/lib/catalog";
+import type { Pool } from "pg";
+
+const TEST_DB_URL =
+  process.env.TEST_DATABASE_URL ??
+  "postgresql://cy_admin:cy_dev_password@localhost:5432/cy_ecommerce_test";
+
+describe("Catalog product listing & filtering (seam: listCatalogProducts / getCatalogFilters)", () => {
+  let pool: Pool;
+  let db: AppDb;
+
+  beforeAll(() => {
+    const conn = createDb(TEST_DB_URL);
+    pool = conn.pool;
+    db = conn.db;
+  });
+
+  afterAll(async () => {
+    await pool.end();
+  });
+
+  beforeEach(async () => {
+    await db.execute(
+      sql`TRUNCATE TABLE catalog_items, product_media, product_tags, product_categories, product_variants, products, tags, categories, catalog_editions RESTART IDENTITY CASCADE`,
+    );
+  });
+
+  it("returns 20 active products per page with accurate totals, excludes inactive products, and resolves media URLs via MEDIA_BASE_URL", async () => {
+    const [edition] = await db
+      .insert(catalogEditions)
+      .values({
+        code: "2026_spring",
+        title: "2026 春節 EDM",
+      })
+      .returning();
+
+    for (let i = 1; i <= 25; i++) {
+      const code = `A-${String(i).padStart(2, "0")}`;
+      const [prod] = await db
+        .insert(products)
+        .values({
+          slug: `prod-${code.toLowerCase()}`,
+          name: `測試商品 ${i}`,
+          isActive: true,
+        })
+        .returning();
+
+      const [variant] = await db
+        .insert(productVariants)
+        .values({
+          productId: prod.id,
+          skuCode: code,
+          variantName: `測試商品 ${i}`,
+          salePrice: i === 2 ? null : String(i * 100),
+          unit: "個",
+          status: i === 1 ? "clearance" : "active",
+          specsText: `規格 ${i}`,
+        })
+        .returning();
+
+      await db.insert(productMedia).values({
+        productId: prod.id,
+        url: `/media/2026_春節/cropped_images/01_${code}.jpg`,
+        localPath: `2026_春節/cropped_images/01_${code}.jpg`,
+        altText: `商品照片 ${i}`,
+        isPrimary: true,
+      });
+
+      await db.insert(catalogItems).values({
+        editionId: edition.id,
+        variantId: variant.id,
+        editionProductCode: code,
+        sourceFile: "01.jpg",
+        pageNumber: 1,
+        editionPriceText: i === 2 ? "未標示（出清特價）" : `特價 ${i * 100} 元`,
+      });
+    }
+
+    const [hidden] = await db
+      .insert(products)
+      .values({
+        slug: "hidden-prod",
+        name: "已下架商品",
+        isActive: false,
+      })
+      .returning();
+
+    await db.insert(productVariants).values({
+      productId: hidden.id,
+      skuCode: "Z-99",
+      variantName: "已下架商品",
+      salePrice: "500",
+    });
+
+    const page1 = await listCatalogProducts(db, {
+      page: 1,
+      pageSize: 20,
+      mediaBaseUrl: "/api/media",
+    });
+
+    expect(page1.total).toBe(25);
+    expect(page1.page).toBe(1);
+    expect(page1.pageSize).toBe(20);
+    expect(page1.totalPages).toBe(2);
+    expect(page1.items).toHaveLength(20);
+    expect(page1.items.some((x) => x.skuCode === "Z-99")).toBe(false);
+
+    const first = page1.items.find((x) => x.skuCode === "A-01");
+    expect(first).toMatchObject({
+      skuCode: "A-01",
+      name: "測試商品 1",
+      salePrice: 100,
+      status: "clearance",
+      mediaUrl: "/api/media/2026_春節/cropped_images/01_A-01.jpg",
+      editionTitle: "2026 春節 EDM",
+      pageNumber: 1,
+    });
+
+    const unpriced = page1.items.find((x) => x.skuCode === "A-02");
+    expect(unpriced?.salePrice).toBeNull();
+
+    const page2 = await listCatalogProducts(db, {
+      page: 2,
+      pageSize: 20,
+      mediaBaseUrl: "https://cdn.example.com",
+    });
+
+    expect(page2.items).toHaveLength(5);
+    expect(page2.items[0].mediaUrl.startsWith("https://cdn.example.com/")).toBe(
+      true,
+    );
+  });
+
+  it("filters by partial SKU or name, Catalog Edition, Category tree (including parent->child), Tag intersection, and Unpriced Variant", async () => {
+    const [edSpring, edXmas] = await db
+      .insert(catalogEditions)
+      .values([
+        { code: "2026_spring", title: "2026 春節 EDM" },
+        { code: "2025_xmas", title: "2025 聖誕節 EDM" },
+      ])
+      .returning();
+
+    const [catSpringRoot, catXmasRoot] = await db
+      .insert(categories)
+      .values([
+        { name: "春節裝飾", slug: "spring-decor" },
+        { name: "聖誕燈飾", slug: "xmas-lights" },
+      ])
+      .returning();
+
+    const [catLantern] = await db
+      .insert(categories)
+      .values([
+        { name: "DIY燈籠", slug: "diy-lantern", parentId: catSpringRoot.id },
+      ])
+      .returning();
+
+    const [tagClearance, tagTaiwan] = await db
+      .insert(tags)
+      .values([
+        { name: "售完為止", slug: "while-supplies-last", tagGroup: "fulfillment" },
+        { name: "台灣製造", slug: "made-in-taiwan", tagGroup: "origin" },
+      ])
+      .returning();
+
+    // Product 1: Spring + DIY燈籠 + clearance + taiwan + priced
+    const [p1] = await db
+      .insert(products)
+      .values({ slug: "km-0846", name: "立體財神爺擺飾", defaultCategoryId: catLantern.id })
+      .returning();
+    const [v1] = await db
+      .insert(productVariants)
+      .values({ productId: p1.id, skuCode: "KM-0846", variantName: "20cm", salePrice: "400", status: "clearance" })
+      .returning();
+    await db.insert(productCategories).values({ productId: p1.id, categoryId: catLantern.id, isPrimary: true });
+    await db.insert(productTags).values([
+      { productId: p1.id, tagId: tagClearance.id },
+      { productId: p1.id, tagId: tagTaiwan.id },
+    ]);
+    await db.insert(catalogItems).values({
+      editionId: edSpring.id,
+      variantId: v1.id,
+      editionProductCode: "KM-0846",
+      sourceFile: "02.jpg",
+      pageNumber: 2,
+    });
+
+    // Product 2: Spring + 春節裝飾 root + clearance only + UNPRICED
+    const [p2] = await db
+      .insert(products)
+      .values({ slug: "clear-201", name: "萬事如意對聯掛飾", defaultCategoryId: catSpringRoot.id })
+      .returning();
+    const [v2] = await db
+      .insert(productVariants)
+      .values({ productId: p2.id, skuCode: "201", variantName: "一對", salePrice: null, status: "clearance" })
+      .returning();
+    await db.insert(productCategories).values({ productId: p2.id, categoryId: catSpringRoot.id, isPrimary: true });
+    await db.insert(productTags).values({ productId: p2.id, tagId: tagClearance.id });
+    await db.insert(catalogItems).values({
+      editionId: edSpring.id,
+      variantId: v2.id,
+      editionProductCode: "201",
+      sourceFile: "483087_0.jpg",
+      pageNumber: null,
+    });
+
+    // Product 3: Xmas + 聖誕燈飾 + taiwan only + priced
+    const [p3] = await db
+      .insert(products)
+      .values({ slug: "xmas-led", name: "LED 聖誕樹燈串", defaultCategoryId: catXmasRoot.id })
+      .returning();
+    const [v3] = await db
+      .insert(productVariants)
+      .values({ productId: p3.id, skuCode: "X-100", variantName: "暖光", salePrice: "850", status: "active" })
+      .returning();
+    await db.insert(productCategories).values({ productId: p3.id, categoryId: catXmasRoot.id, isPrimary: true });
+    await db.insert(productTags).values({ productId: p3.id, tagId: tagTaiwan.id });
+    await db.insert(catalogItems).values({
+      editionId: edXmas.id,
+      variantId: v3.id,
+      editionProductCode: "X-100",
+      sourceFile: "01.jpg",
+      pageNumber: 1,
+    });
+
+    // 1. Partial SKU search
+    const bySku = await listCatalogProducts(db, { q: "0846" });
+    expect(bySku.items.map((x) => x.skuCode)).toEqual(["KM-0846"]);
+
+    // 2. Chinese name search
+    const byName = await listCatalogProducts(db, { q: "聖誕樹" });
+    expect(byName.items.map((x) => x.skuCode)).toEqual(["X-100"]);
+
+    // 3. Edition filter
+    const byEdition = await listCatalogProducts(db, { edition: "2026_spring" });
+    expect(byEdition.total).toBe(2);
+    expect(byEdition.items.map((x) => x.skuCode).sort()).toEqual(["201", "KM-0846"]);
+
+    // 4. Parent category includes child category products
+    const byParentCat = await listCatalogProducts(db, { category: "spring-decor" });
+    expect(byParentCat.total).toBe(2);
+
+    // 5. Child category narrows down
+    const byChildCat = await listCatalogProducts(db, { category: "diy-lantern" });
+    expect(byChildCat.items.map((x) => x.skuCode)).toEqual(["KM-0846"]);
+
+    // 6. Tag intersection (must match BOTH tags)
+    const byTags = await listCatalogProducts(db, {
+      tags: ["while-supplies-last", "made-in-taiwan"],
+    });
+    expect(byTags.items.map((x) => x.skuCode)).toEqual(["KM-0846"]);
+
+    // 7. Unpriced Variant filter
+    const byUnpriced = await listCatalogProducts(db, { unpricedOnly: true });
+    expect(byUnpriced.items.map((x) => x.skuCode)).toEqual(["201"]);
+
+    // 8. Facet metadata helper reflects selected edition counts
+    const filters = await getCatalogFilters(db, { edition: "2026_spring" });
+    expect(filters.editions).toHaveLength(2);
+    expect(filters.tags.map((t) => t.slug)).toContain("while-supplies-last");
+    const lanternCat = filters.categories.find((c) => c.slug === "diy-lantern");
+    expect(lanternCat?.productCount).toBe(1);
+    const xmasCat = filters.categories.find((c) => c.slug === "xmas-lights");
+    expect(xmasCat).toBeUndefined();
+  });
+});

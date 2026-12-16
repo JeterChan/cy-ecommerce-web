@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<!--
+  PROTOTYPE (throwaway): Three structurally different UI variants of the B2B catalog & search storefront,
+  switchable via ?variant=A|B|C and a floating bottom-centre switcher bar.
+  Question being answered: Q10 — Which catalog browsing & search layout best fits 駿英 B2B buyers?
+-->
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>駿英企業社 B2B 商品目錄 UI Prototype (A / B / C)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./sample_data.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+    .edm-hotspot {
+      position: absolute;
+      border: 2px solid rgba(220, 38, 38, 0.35);
+      background: rgba(254, 226, 226, 0.08);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .edm-hotspot:hover, .edm-hotspot.active {
+      border-color: #dc2626;
+      background: rgba(239, 68, 68, 0.22);
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.85), 0 4px 12px rgba(220,38,38,0.35);
+      z-index: 20;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 pb-24">
+  <div id="app"></div>
+
+  <!-- Floating Prototype Switcher (Bottom-Centre) -->
+  <div id="proto-switcher"
+       class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 rounded-full bg-slate-900/95 text-white px-3 py-2 shadow-2xl border border-slate-700 backdrop-blur">
+    <span class="text-[11px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-amber-500 text-slate-950">PROTOTYPE</span>
+    <button id="btn-prev" title="上一個版型 (←)" class="w-8 h-8 rounded-full hover:bg-slate-700 flex items-center justify-center text-lg">←</button>
+    <div id="variant-label" class="px-2 text-sm font-medium whitespace-nowrap"></div>
+    <button id="btn-next" title="下一個版型 (→)" class="w-8 h-8 rounded-full hover:bg-slate-700 flex items-center justify-center text-lg">→</button>
+  </div>
+
+  <!-- Slide-over Quote Drawer (Used by Variant A & C) -->
+  <div id="quote-drawer-backdrop" class="hidden fixed inset-0 bg-black/40 z-40"></div>
+  <aside id="quote-drawer" class="hidden fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl z-50 flex flex-col">
+    <div class="px-5 py-4 border-b flex items-center justify-between bg-red-700 text-white">
+      <div>
+        <h2 class="font-bold text-lg">我的詢價單草稿（Quote Draft）</h2>
+        <p class="text-xs text-red-100">免登入即可送出詢價，業主確認後提供正式報價單</p>
+      </div>
+      <button id="close-drawer" class="text-2xl leading-none hover:text-red-200">&times;</button>
+    </div>
+    <div id="drawer-body" class="flex-1 overflow-y-auto p-4"></div>
+  </aside>
+
+<script>
+const DATA = window.EDM_SAMPLE_DATA || [];
+const VARIANTS = [
+  { key: "A", name: "經典 B2B 電商（期別＋左側分類樹＋卡片）" },
+  { key: "B", name: "極速批發採購表（高密度清單＋右側常駐報價試算）" },
+  { key: "C", name: "互動式 EDM 電子型錄（原頁翻頁＋熱區點擊加購）" },
+];
+
+const EDITIONS = [
+  { code: "all", label: "全部期別" },
+  { code: "2026_spring", label: "2026 春節" },
+  { code: "2025_xmas", label: "2025 聖誕節" },
+  { code: "2026_09", label: "2026.09 綜合" },
+];
+
+// Unique EDM pages for Variant C
+const EDM_PAGES = [];
+const seenPages = new Set();
+for (const item of DATA) {
+  const pk = item.edition_code + "|" + item.source_file;
+  if (!seenPages.has(pk)) {
+    seenPages.add(pk);
+    EDM_PAGES.push({
+      key: pk,
+      edition_code: item.edition_code,
+      edition_label: item.edition_label,
+      source_file: item.source_file,
+      page: item.page,
+      page_url: item.page_url,
+      label: item.edition_label + " — " + (item.page ? ("第 " + item.page + " 頁") : "出清特價頁 (" + item.source_file + ")"),
+    });
+  }
+}
+
+// Shared in-memory state across all 3 variants
+const state = {
+  variant: getVariantFromURL(),
+  search: "",
+  edition: "all",
+  category: "all",
+  tagClearance: false,
+  tagRandom: false,
+  tagUnpriced: false,
+  cart: {}, // id -> { item, qty }
+  // Variant B inline qty map
+  inlineQty: {},
+  // Variant C active page & selected product
+  activePageKey: EDM_PAGES[0]?.key || "",
+  selectedHotspotId: null,
+  drawerOpen: false,
+};
+
+function getVariantFromURL() {
+  const v = new URLSearchParams(window.location.search).get("variant");
+  return VARIANTS.some(x => x.key === v) ? v : "A";
+}
+
+function setVariant(key) {
+  state.variant = key;
+  const url = new URL(window.location.href);
+  url.searchParams.set("variant", key);
+  window.history.replaceState({}, "", url.toString());
+  render();
+}
+
+function calcQuoteTotals() {
+  let eligible = 0;
+  let ineligible = 0;
+  let hasUnpriced = false;
+  let totalCount = 0;
+  for (const entry of Object.values(state.cart)) {
+    totalCount += entry.qty;
+    if (entry.item.sale_price == null) {
+      hasUnpriced = true;
+    } else if (entry.item.is_ineligible) {
+      ineligible += entry.item.sale_price * entry.qty;
+    } else {
+      eligible += entry.item.sale_price * entry.qty;
+    }
+  }
+  const tiers = [
+    { min: 120000, rate: 0.80, label: "8折" },
+    { min: 80000, rate: 0.84, label: "84折" },
+    { min: 40000, rate: 0.88, label: "88折" },
+    { min: 20000, rate: 0.92, label: "92折" },
+    { min: 10000, rate: 0.96, label: "96折" },
+  ];
+  let rate = 1.0, tierLabel = "原價", nextTier = { min: 10000, label: "96折" };
+  for (let i = 0; i < tiers.length; i++) {
+    if (eligible >= tiers[i].min) {
+      rate = tiers[i].rate;
+      tierLabel = tiers[i].label;
+      nextTier = i > 0 ? tiers[i - 1] : null;
+      break;
+    }
+  }
+  const discountedEligible = Math.round(eligible * rate);
+  const discountAmount = eligible - discountedEligible;
+  const estTotal = discountedEligible + ineligible;
+  return { eligible, ineligible, rate, tierLabel, nextTier, discountAmount, estTotal, hasUnpriced, totalCount };
+}
+
+function addToCart(id, qty = 1) {
+  const item = DATA.find(x => x.id === id);
+  if (!item) return;
+  if (!state.cart[id]) state.cart[id] = { item, qty: 0 };
+  state.cart[id].qty += qty;
+  render();
+}
+
+function updateCartQty(id, delta) {
+  if (!state.cart[id]) return;
+  state.cart[id].qty += delta;
+  if (state.cart[id].qty <= 0) delete state.cart[id];
+  render();
+}
+
+function filteredItems() {
+  const q = state.search.trim().toLowerCase();
+  return DATA.filter(it => {
+    if (state.edition !== "all" && it.edition_code !== state.edition) return false;
+    if (state.category !== "all" && it.category !== state.category) return false;
+    if (state.tagClearance && !it.is_clearance) return false;
+    if (state.tagRandom && !it.is_random) return false;
+    if (state.tagUnpriced && it.sale_price !== null) return false;
+    if (q) {
+      const hay = (it.sku + " " + it.name + " " + it.specs + " " + it.category).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function fmtPrice(it) {
+  if (it.sale_price == null) return '<span class="text-amber-700 font-bold">需詢價（出清）</span>';
+  return `<span class="text-red-700 font-bold">$${it.sale_price.toLocaleString()}</span>`;
+}
+
+function renderQuoteSummaryHTML() {
+  const entries = Object.values(state.cart);
+  const t = calcQuoteTotals();
+  if (entries.length === 0) {
+    return `<div class="text-center py-10 text-slate-400 text-sm">詢價車目前是空的<br/>點擊任一商品即可試算滿額折扣</div>`;
+  }
+  const nextHint = t.nextTier
+    ? `<div class="mt-2 text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded-lg px-3 py-2">
+         💡 適用滿額折商品再湊 <b>$${(t.nextTier.min - t.eligible).toLocaleString()}</b> 即享 <b>${t.nextTier.label}</b>！
+       </div>`
+    : `<div class="mt-2 text-xs bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-3 py-2">🎉 已達最高階 8 折門檻！</div>`;
+
+  const unpricedWarn = t.hasUnpriced
+    ? `<div class="mt-2 text-xs bg-orange-50 border border-orange-200 text-orange-800 rounded-lg px-3 py-2">⚠️ 含未標價出清商品，最終金額以業主正式報價單為準。</div>`
+    : "";
+
+  return `
+    <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+      ${entries.map(e => `
+        <div class="flex gap-2.5 items-center border rounded-lg p-2 bg-slate-50">
+          <img src="${e.item.crop_url}" class="w-12 h-12 object-contain bg-white rounded border shrink-0" />
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-mono text-slate-500">${e.item.sku}</div>
+            <div class="text-sm font-medium truncate">${e.item.name}</div>
+            <div class="text-xs">${fmtPrice(e.item)} ${e.item.is_ineligible ? '<span class="text-[10px] bg-slate-200 px-1 rounded">不計滿額折</span>' : ''}</div>
+          </div>
+          <div class="flex items-center gap-1">
+            <button onclick="updateCartQty('${e.item.id}', -1)" class="w-6 h-6 rounded border bg-white hover:bg-slate-100 text-xs">-</button>
+            <span class="w-6 text-center text-xs font-bold">${e.qty}</span>
+            <button onclick="updateCartQty('${e.item.id}', 1)" class="w-6 h-6 rounded border bg-white hover:bg-slate-100 text-xs">+</button>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+    <div class="mt-4 pt-3 border-t space-y-1.5 text-sm">
+      <div class="flex justify-between text-slate-600"><span>適用折扣小計</span><span>$${t.eligible.toLocaleString()}</span></div>
+      ${t.ineligible > 0 ? `<div class="flex justify-between text-slate-500"><span>不適用折扣小計</span><span>$${t.ineligible.toLocaleString()}</span></div>` : ""}
+      <div class="flex justify-between text-emerald-700"><span>預估滿額折數（${t.tierLabel}）</span><span>-$${t.discountAmount.toLocaleString()}</span></div>
+      <div class="flex justify-between text-base font-bold pt-2 border-t"><span>預估總計（未含運）</span><span class="text-red-700">$${t.estTotal.toLocaleString()}${t.hasUnpriced ? ' + 詢價品' : ''}</span></div>
+      ${nextHint}
+      ${unpricedWarn}
+    </div>
+    <button onclick="alert('此為 UI Prototype：實際系統將跳出免登入聯絡表單（公司/機關、統編、LINE ID）送出 Quote 並產生 PDF 與 LINE 摘要！')"
+            class="mt-4 w-full py-2.5 rounded-lg bg-red-700 hover:bg-red-800 text-white font-bold text-sm shadow">
+      送出詢價單（取得正式報價）
+    </button>
+  `;
+}
+
+// ============================================================
+// VARIANT A: 經典 B2B 電商（期別分頁 + 左側分類樹 + 卡片格線）
+// ============================================================
+function renderVariantA() {
+  const items = filteredItems();
+  const t = calcQuoteTotals();
+  // Categories available in current edition
+  const catCounts = {};
+  for (const it of DATA) {
+    if (state.edition !== "all" && it.edition_code !== state.edition) continue;
+    catCounts[it.category] = (catCounts[it.category] || 0) + 1;
+  }
+  const cats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
+
+  return `
+    <header class="sticky top-0 z-30 bg-white border-b shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2 mr-2">
+          <div class="w-9 h-9 rounded-lg bg-red-700 text-white font-black flex items-center justify-center">駿</div>
+          <div>
+            <div class="font-bold text-slate-900 leading-tight">駿英企業社 B2B 目錄</div>
+            <div class="text-[11px] text-slate-500">LINE @066bmnnh｜滿萬 96 折起</div>
+          </div>
+        </div>
+        <div class="flex-1 min-w-[240px] relative">
+          <input id="search-input" type="text" value="${state.search.replace(/"/g, '&quot;')}"
+                 placeholder="輸入貨號（如 A-04、KM-0846、J-TFS）或商品名稱即時搜尋..."
+                 class="w-full pl-9 pr-4 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-red-600 focus:outline-none" />
+          <span class="absolute left-3 top-2.5 text-slate-400 text-sm">🔍</span>
+        </div>
+        <button onclick="openDrawer()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white text-sm font-bold shadow-sm">
+          <span>📋 詢價車</span>
+          <span class="px-2 py-0.5 rounded-full bg-white text-red-700 text-xs">${t.totalCount}</span>
+        </button>
+      </div>
+      <!-- Edition Tabs -->
+      <div class="bg-slate-100 border-t">
+        <div class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto py-1.5">
+          ${EDITIONS.map(ed => `
+            <button onclick="setEdition('${ed.code}')"
+                    class="px-3.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap ${state.edition === ed.code ? 'bg-red-700 text-white shadow-sm' : 'text-slate-700 hover:bg-white'}">
+              ${ed.label}
+            </button>
+          `).join("")}
+        </div>
+      </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-4 py-5 flex gap-6 items-start">
+      <!-- Left Sidebar -->
+      <aside class="w-60 shrink-0 hidden md:block space-y-4 sticky top-32">
+        <div class="bg-white rounded-xl border p-4">
+          <h3 class="font-bold text-xs uppercase tracking-wider text-slate-500 mb-2.5">屬性快速篩選</h3>
+          <label class="flex items-center gap-2 text-sm py-1 cursor-pointer">
+            <input type="checkbox" ${state.tagClearance ? 'checked' : ''} onchange="toggleTag('tagClearance')" class="accent-red-700" /> 售完為止／出清
+          </label>
+          <label class="flex items-center gap-2 text-sm py-1 cursor-pointer">
+            <input type="checkbox" ${state.tagRandom ? 'checked' : ''} onchange="toggleTag('tagRandom')" class="accent-red-700" /> 隨機出貨／不挑款
+          </label>
+          <label class="flex items-center gap-2 text-sm py-1 cursor-pointer">
+            <input type="checkbox" ${state.tagUnpriced ? 'checked' : ''} onchange="toggleTag('tagUnpriced')" class="accent-red-700" /> 僅看未標價需詢價
+          </label>
+        </div>
+        <div class="bg-white rounded-xl border p-4">
+          <h3 class="font-bold text-xs uppercase tracking-wider text-slate-500 mb-2.5">商品分類</h3>
+          <div class="space-y-1 max-h-[55vh] overflow-y-auto text-sm">
+            <button onclick="setCategory('all')" class="w-full text-left px-2.5 py-1.5 rounded-md ${state.category === 'all' ? 'bg-red-50 text-red-700 font-bold' : 'hover:bg-slate-50'}">
+              全部分類
+            </button>
+            ${cats.map(([c, cnt]) => `
+              <button onclick="setCategory('${c.replace(/'/g, "\\'")}')"
+                      class="w-full flex justify-between items-center text-left px-2.5 py-1.5 rounded-md ${state.category === c ? 'bg-red-50 text-red-700 font-bold' : 'hover:bg-slate-50 text-slate-700'}">
+                <span class="truncate pr-2">${c}</span>
+                <span class="text-xs text-slate-400">${cnt}</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Card Grid -->
+      <main class="flex-1 min-w-0">
+        <div class="flex items-center justify-between mb-3">
+          <div class="text-sm text-slate-600">顯示 <b>${items.length}</b> 筆實測樣本商品（完整資料庫共 2,636 筆）</div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          ${items.slice(0, 60).map(it => `
+            <div class="bg-white rounded-xl border hover:shadow-md transition flex flex-col overflow-hidden">
+              <div class="relative aspect-square bg-slate-50 p-2 flex items-center justify-center border-b">
+                <img src="${it.crop_url}" loading="lazy" class="max-h-full max-w-full object-contain" />
+                <span class="absolute top-2 left-2 text-[10px] font-mono bg-slate-900/80 text-white px-1.5 py-0.5 rounded">${it.sku}</span>
+                ${it.is_clearance ? '<span class="absolute top-2 right-2 text-[10px] bg-amber-500 text-white font-bold px-1.5 py-0.5 rounded">售完為止</span>' : ''}
+              </div>
+              <div class="p-3 flex-1 flex flex-col">
+                <div class="text-[11px] text-slate-400 mb-0.5">${it.edition_label} · ${it.page ? 'P.' + it.page : '出清頁'}</div>
+                <div class="font-bold text-sm text-slate-900 line-clamp-2 mb-1">${it.name}</div>
+                <div class="text-xs text-slate-500 line-clamp-2 mb-2 flex-1">${it.specs || '—'}</div>
+                <div class="flex items-center justify-between pt-2 border-t">
+                  <div class="text-sm">${fmtPrice(it)}</div>
+                  <button onclick="addToCart('${it.id}', 1)" class="px-2.5 py-1 rounded-md bg-red-50 hover:bg-red-700 text-red-700 hover:text-white text-xs font-bold transition">
+                    + 詢價
+                  </button>
+                </div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </main>
+    </div>
+  `;
+}
+
+// ============================================================
+// VARIANT B: 極速批發採購表（高密度表格型錄 + 右側常駐即時報價）
+// ============================================================
+function renderVariantB() {
+  const items = filteredItems();
+  return `
+    <header class="sticky top-0 z-30 bg-slate-900 text-white shadow">
+      <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
+        <div class="font-bold text-base tracking-wide mr-2">📦 駿英 B2B 快速批發採購表</div>
+        <input id="search-input" type="text" value="${state.search.replace(/"/g, '&quot;')}"
+               placeholder="快速輸入貨號（例：KM-0846、A-26、J-TFS-013）或關鍵字..."
+               class="flex-1 min-w-[260px] px-3.5 py-1.5 rounded-md bg-slate-800 border border-slate-600 text-white placeholder-slate-400 text-sm focus:ring-2 focus:ring-amber-400 focus:outline-none" />
+        <select onchange="setEdition(this.value)" class="px-3 py-1.5 rounded-md bg-slate-800 border border-slate-600 text-sm">
+          ${EDITIONS.map(ed => `<option value="${ed.code}" ${state.edition === ed.code ? 'selected' : ''}>${ed.label}</option>`).join("")}
+        </select>
+        <label class="flex items-center gap-1.5 text-xs cursor-pointer bg-slate-800 px-2.5 py-1.5 rounded border border-slate-700">
+          <input type="checkbox" ${state.tagClearance ? 'checked' : ''} onchange="toggleTag('tagClearance')" /> 僅看出清
+        </label>
+        <label class="flex items-center gap-1.5 text-xs cursor-pointer bg-slate-800 px-2.5 py-1.5 rounded border border-slate-700">
+          <input type="checkbox" ${state.tagUnpriced ? 'checked' : ''} onchange="toggleTag('tagUnpriced')" /> 僅看未標價
+        </label>
+      </div>
+    </header>
+
+    <div class="max-w-[1440px] mx-auto px-4 py-4 flex gap-5 items-start">
+      <!-- Dense B2B Table -->
+      <div class="flex-1 min-w-0 bg-white rounded-xl border shadow-sm overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-50 border-b flex justify-between items-center text-xs text-slate-600">
+          <span>符合條件：<b>${items.length}</b> 筆（適合拿著紙本 EDM 依貨號快速批次填量）</span>
+          <span>💡 滿 1 萬 96 折 · 2 萬 92 折 · 4 萬 88 折 · 8 萬 84 折 · 12 萬 8 折</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-100 text-slate-600 text-xs uppercase border-b">
+              <tr>
+                <th class="px-3 py-2.5 w-16">圖示</th>
+                <th class="px-3 py-2.5 w-32">貨號 / 期別</th>
+                <th class="px-3 py-2.5">品名與規格</th>
+                <th class="px-3 py-2.5 w-28 text-right">單價</th>
+                <th class="px-3 py-2.5 w-44 text-center">快速加入數量</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y">
+              ${items.slice(0, 60).map(it => {
+                const qVal = state.inlineQty[it.id] || 1;
+                return `
+                  <tr class="hover:bg-red-50/40">
+                    <td class="px-3 py-2">
+                      <img src="${it.crop_url}" loading="lazy" class="w-12 h-12 object-contain bg-slate-50 rounded border" />
+                    </td>
+                    <td class="px-3 py-2">
+                      <div class="font-mono font-bold text-slate-900">${it.sku}</div>
+                      <div class="text-[11px] text-slate-400">${it.edition_label} ${it.page ? 'P.' + it.page : ''}</div>
+                    </td>
+                    <td class="px-3 py-2">
+                      <div class="font-semibold text-slate-900">${it.name}
+                        ${it.is_clearance ? '<span class="ml-1 text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">售完為止</span>' : ''}
+                        ${it.is_random ? '<span class="ml-1 text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded">隨機出貨</span>' : ''}
+                        ${it.is_ineligible ? '<span class="ml-1 text-[10px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded">不計滿額折</span>' : ''}
+                      </div>
+                      <div class="text-xs text-slate-500 line-clamp-1">${it.specs || '—'}</div>
+                    </td>
+                    <td class="px-3 py-2 text-right whitespace-nowrap">
+                      <div>${fmtPrice(it)}</div>
+                      <div class="text-[10px] text-slate-400 truncate max-w-[110px]">${it.price_text}</div>
+                    </td>
+                    <td class="px-3 py-2">
+                      <div class="flex items-center justify-center gap-1.5">
+                        <input type="number" min="1" value="${qVal}" onchange="setInlineQty('${it.id}', this.value)"
+                               class="w-14 px-2 py-1 border rounded text-center text-xs font-bold" />
+                        <button onclick="addToCart('${it.id}', state.inlineQty['${it.id}'] || 1)"
+                                class="px-2.5 py-1 rounded bg-red-700 hover:bg-red-800 text-white text-xs font-bold">
+                          + 加入
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Persistent Right Live Quote Panel -->
+      <aside class="w-80 shrink-0 sticky top-20 bg-white rounded-xl border shadow-sm p-4">
+        <h2 class="font-bold text-base text-slate-900 mb-3 flex items-center justify-between">
+          <span>📋 即時詢價試算</span>
+          <span class="text-xs font-normal text-slate-500">${calcQuoteTotals().totalCount} 件</span>
+        </h2>
+        ${renderQuoteSummaryHTML()}
+      </aside>
+    </div>
+  `;
+}
+
+// ============================================================
+// VARIANT C: 互動式 EDM 電子型錄（原頁翻頁 + 熱區點擊加購）
+// ============================================================
+function renderVariantC() {
+  const activePage = EDM_PAGES.find(p => p.key === state.activePageKey) || EDM_PAGES[0];
+  const pageItems = DATA.filter(it => it.edition_code === activePage.edition_code && it.source_file === activePage.source_file);
+  const selected = pageItems.find(it => it.id === state.selectedHotspotId) || pageItems[0];
+  const t = calcQuoteTotals();
+
+  return `
+    <header class="sticky top-0 z-30 bg-white border-b shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="font-bold text-base text-red-700">📖 駿英互動式 EDM 電子型錄</span>
+          <select onchange="setActivePage(this.value)" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-medium bg-slate-50">
+            ${EDM_PAGES.map(p => `<option value="${p.key}" ${p.key === activePage.key ? 'selected' : ''}>${p.label}</option>`).join("")}
+          </select>
+        </div>
+        <button onclick="openDrawer()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white text-sm font-bold">
+          <span>📋 詢價車</span>
+          <span class="px-2 py-0.5 rounded-full bg-white text-red-700 text-xs">${t.totalCount}</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col lg:flex-row gap-6 items-start">
+      <!-- Interactive Full EDM Page with Clickable Hotspots -->
+      <div class="flex-1 bg-white rounded-xl border shadow-sm p-3">
+        <div class="text-xs text-slate-500 mb-2 flex justify-between">
+          <span>👆 <b>直接點擊下方 EDM 圖片上的任一商品</b>，右側即時顯示規格並加入詢價單（本頁共 ${pageItems.length} 個可點擊熱區）</span>
+        </div>
+        <div class="relative w-full overflow-hidden rounded-lg border bg-slate-100 select-none">
+          <img src="${activePage.page_url}" class="w-full h-auto block" />
+          ${pageItems.filter(it => it.bbox && it.bbox.length === 4).map(it => {
+            const [y1, x1, y2, x2] = it.bbox;
+            const top = (y1 / 10).toFixed(2);
+            const left = (x1 / 10).toFixed(2);
+            const height = ((y2 - y1) / 10).toFixed(2);
+            const width = ((x2 - x1) / 10).toFixed(2);
+            const isActive = selected && selected.id === it.id;
+            return `<div onclick="selectHotspot('${it.id}')"
+                         title="${it.sku} ${it.name} (${it.price_text})"
+                         class="edm-hotspot ${isActive ? 'active' : ''}"
+                         style="top:${top}%;left:${left}%;width:${width}%;height:${height}%;"></div>`;
+          }).join("")}
+        </div>
+      </div>
+
+      <!-- Right Inspector Panel -->
+      <aside class="w-full lg:w-96 shrink-0 sticky top-20 space-y-4">
+        ${selected ? `
+          <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+            <div class="bg-slate-50 p-4 border-b flex items-center justify-center h-56">
+              <img src="${selected.crop_url}" class="max-h-full max-w-full object-contain" />
+            </div>
+            <div class="p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-900 text-white">${selected.sku}</span>
+                <span class="text-xs text-slate-500">${selected.edition_label} ${selected.page ? 'P.' + selected.page : ''}</span>
+              </div>
+              <h3 class="font-bold text-lg text-slate-900">${selected.name}</h3>
+              <div class="text-xl">${fmtPrice(selected)} <span class="text-xs text-slate-500 font-normal">（${selected.price_text}）</span></div>
+              <div class="text-xs text-slate-600 bg-slate-50 rounded-lg p-3 border">
+                <div class="font-bold text-slate-700 mb-1">商品規格</div>
+                <div>${selected.specs || '無額外規格文字'}</div>
+              </div>
+              ${selected.notes ? `<div class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">⚠️ ${selected.notes}</div>` : ''}
+              <button onclick="addToCart('${selected.id}', 1)" class="w-full py-2.5 rounded-lg bg-red-700 hover:bg-red-800 text-white font-bold text-sm shadow">
+                + 加入詢價單
+              </button>
+            </div>
+          </div>
+        ` : ''}
+        <div class="bg-white rounded-xl border p-3">
+          <div class="text-xs font-bold text-slate-500 mb-2">本頁商品快速點選（${pageItems.length} 筆）</div>
+          <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
+            ${pageItems.map(it => `
+              <button onclick="selectHotspot('${it.id}')"
+                      class="text-xs px-2 py-1 rounded border font-mono ${selected && selected.id === it.id ? 'bg-red-700 text-white border-red-700' : 'bg-slate-50 hover:bg-slate-100'}">
+                ${it.sku}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      </aside>
+    </div>
+  `;
+}
+
+// Event helpers
+window.setEdition = (code) => { state.edition = code; state.category = "all"; render(); };
+window.setCategory = (c) => { state.category = c; render(); };
+window.toggleTag = (k) => { state[k] = !state[k]; render(); };
+window.setInlineQty = (id, v) => { state.inlineQty[id] = Math.max(1, parseInt(v, 10) || 1); };
+window.setActivePage = (pk) => { state.activePageKey = pk; state.selectedHotspotId = null; render(); };
+window.selectHotspot = (id) => { state.selectedHotspotId = id; render(); };
+window.addToCart = addToCart;
+window.updateCartQty = updateCartQty;
+window.openDrawer = () => {
+  state.drawerOpen = true;
+  document.getElementById("quote-drawer-backdrop").classList.remove("hidden");
+  document.getElementById("quote-drawer").classList.remove("hidden");
+  document.getElementById("drawer-body").innerHTML = renderQuoteSummaryHTML();
+};
+function closeDrawer() {
+  state.drawerOpen = false;
+  document.getElementById("quote-drawer-backdrop").classList.add("hidden");
+  document.getElementById("quote-drawer").classList.add("hidden");
+}
+document.getElementById("close-drawer").onclick = closeDrawer;
+document.getElementById("quote-drawer-backdrop").onclick = closeDrawer;
+
+function render() {
+  const app = document.getElementById("app");
+  if (state.variant === "A") app.innerHTML = renderVariantA();
+  else if (state.variant === "B") app.innerHTML = renderVariantB();
+  else app.innerHTML = renderVariantC();
+
+  const cur = VARIANTS.find(v => v.key === state.variant);
+  document.getElementById("variant-label").textContent = `${cur.key} — ${cur.name}`;
+
+  const searchEl = document.getElementById("search-input");
+  if (searchEl) {
+    searchEl.addEventListener("input", (e) => {
+      state.search = e.target.value;
+      const pos = e.target.selectionStart;
+      render();
+      const nextEl = document.getElementById("search-input");
+      if (nextEl) { nextEl.focus(); nextEl.setSelectionRange(pos, pos); }
+    });
+  }
+  if (state.drawerOpen) {
+    document.getElementById("drawer-body").innerHTML = renderQuoteSummaryHTML();
+  }
+}
+
+function cycleVariant(delta) {
+  const idx = VARIANTS.findIndex(v => v.key === state.variant);
+  const next = VARIANTS[(idx + delta + VARIANTS.length) % VARIANTS.length];
+  setVariant(next.key);
+}
+
+document.getElementById("btn-prev").onclick = () => cycleVariant(-1);
+document.getElementById("btn-next").onclick = () => cycleVariant(1);
+window.addEventListener("keydown", (e) => {
+  const tag = (document.activeElement?.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea" || document.activeElement?.isContentEditable) return;
+  if (e.key === "ArrowLeft") cycleVariant(-1);
+  if (e.key === "ArrowRight") cycleVariant(1);
+});
+
+render();
+</script>
+</body>
+</html>

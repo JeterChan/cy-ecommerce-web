@@ -1,0 +1,70 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getDb } from "@/db";
+import { requireAdminApiSession } from "@/lib/admin-auth";
+import {
+  getAdminQuoteById,
+  updateAdminQuote,
+  type UpdateAdminQuoteInput,
+} from "@/lib/admin-quotes";
+import {
+  QuoteNotFoundError,
+  QuoteStateError,
+  QuoteValidationError,
+} from "@/lib/quotes";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  const auth = requireAdminApiSession(request);
+  if (!auth.ok) return auth.response;
+
+  const { id } = await context.params;
+  const db = getDb();
+  const quote = await getAdminQuoteById(db, id);
+  if (!quote) {
+    return NextResponse.json({ error: "找不到對應的報價單" }, { status: 404 });
+  }
+  return NextResponse.json(quote);
+}
+
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  const auth = requireAdminApiSession(request);
+  if (!auth.ok) return auth.response;
+
+  let body: UpdateAdminQuoteInput;
+  try {
+    body = (await request.json()) as UpdateAdminQuoteInput;
+  } catch {
+    return NextResponse.json({ error: "無效的 JSON 請求格式" }, { status: 400 });
+  }
+
+  const { id } = await context.params;
+  const db = getDb();
+
+  try {
+    const updated = await updateAdminQuote(db, id, body);
+    return NextResponse.json(updated);
+  } catch (err) {
+    if (err instanceof QuoteNotFoundError) {
+      return NextResponse.json({ error: err.message }, { status: 404 });
+    }
+    if (err instanceof QuoteValidationError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
+    if (err instanceof QuoteStateError) {
+      return NextResponse.json({ error: err.message }, { status: 409 });
+    }
+    console.error("Failed to update admin quote:", err);
+    return NextResponse.json(
+      { error: "更新報價單時發生伺服器錯誤" },
+      { status: 500 },
+    );
+  }
+}

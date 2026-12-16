@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cy-ecommerce-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cy_ecommerce
+      POSTGRES_USER: cy_admin
+      POSTGRES_PASSWORD: cy_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./db/02_seed_edm.sql:/docker-entrypoint-initdb.d/02_seed_edm.sql:ro
+      - ./db/03_staff_and_quote_token.sql:/docker-entrypoint-initdb.d/03_staff_and_quote_token.sql:ro
+
+volumes:
+  pgdata:
