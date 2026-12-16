@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { AdminQuoteDetail } from "@/lib/admin-quotes";
-import { calculateQuoteTotals, formatLineQuoteSummary } from "@/lib/quote-pricing";
+import { calculateQuoteTotals } from "@/lib/quote-pricing";
 import type { PaymentMethod, QuoteStatus } from "@/lib/quotes";
 
 const STATUS_LABELS: Record<QuoteStatus, string> = {
@@ -65,7 +65,7 @@ export function AdminQuoteEditor({
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [copiedType, setCopiedType] = useState<"link" | "line" | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const shippingFeeNum = Number(shippingFeeStr) || 0;
   const extraFeeNum = Number(extraFeeStr) || 0;
@@ -162,24 +162,8 @@ export function AdminQuoteEditor({
   async function handleCopyShareLink() {
     const url = `${window.location.origin}/quotes/${quote.shareToken}`;
     await navigator.clipboard.writeText(url);
-    setCopiedType("link");
-    setTimeout(() => setCopiedType(null), 2500);
-  }
-
-  async function handleCopyLineSummary() {
-    const shareUrl = `${window.location.origin}/quotes/${quote.shareToken}`;
-    const text = formatLineQuoteSummary({
-      quoteNumber: quote.quoteNumber,
-      contactName: quote.contactName,
-      companyName: quote.companyName,
-      itemCount: quote.items.length,
-      estimatedTotal: quote.totalAmount,
-      hasUnpricedItems: quote.hasUnpricedItems,
-      shareUrl,
-    });
-    await navigator.clipboard.writeText(text);
-    setCopiedType("line");
-    setTimeout(() => setCopiedType(null), 2500);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2500);
   }
 
   return (
@@ -207,16 +191,9 @@ export function AdminQuoteEditor({
           <button
             type="button"
             onClick={handleCopyShareLink}
-            className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800"
-          >
-            {copiedType === "link" ? "✓ 已複製連結" : "複製專屬報價連結"}
-          </button>
-          <button
-            type="button"
-            onClick={handleCopyLineSummary}
             className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
           >
-            {copiedType === "line" ? "✓ 已複製 LINE 摘要" : "複製 LINE 摘要"}
+            {copiedLink ? "✓ 已複製報價單連結" : "複製報價單連結"}
           </button>
           <Link
             href={`/quotes/${quote.shareToken}`}
@@ -252,10 +229,12 @@ export function AdminQuoteEditor({
         </div>
         <div className="space-y-1">
           <div className="text-slate-400 font-semibold">聯絡方式</div>
-          <div>電話：{quote.phone || "—"}</div>
-          <div>LINE ID：{quote.lineId || "—"}</div>
-          <div>Email：{quote.email || "—"}</div>
-          <div>地址：{quote.shippingAddress || "—"}</div>
+          <div>手機：{quote.phone || "—"}</div>
+          <div>市話：{quote.landlinePhone || "—"}</div>
+          <div>傳真：{quote.fax || "—"}</div>
+          <div>E-mail：{quote.email || "—"}</div>
+          <div>LINE 顯示名稱：{quote.lineId || "—"}</div>
+          <div>住址：{quote.shippingAddress || "—"}</div>
         </div>
         <div className="space-y-1">
           <div className="text-slate-400 font-semibold">客戶備註</div>
