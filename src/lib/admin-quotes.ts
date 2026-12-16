@@ -21,6 +21,7 @@ export interface AdminQuoteSummary {
   companyName: string;
   contactName: string;
   phone: string;
+  landlinePhone: string;
   lineId: string;
   totalAmount: number;
   validUntil: string | null;
@@ -33,6 +34,7 @@ export interface AdminQuoteSummary {
 export interface AdminQuoteDetail extends AdminQuoteSummary {
   taxId: string;
   invoiceTitle: string;
+  fax: string;
   email: string;
   shippingAddress: string;
   paymentMethod: PaymentMethod | null;
@@ -127,6 +129,8 @@ export async function listAdminQuotes(
       ilike(quotes.companyName, pattern),
       ilike(quotes.contactName, pattern),
       ilike(quotes.phone, pattern),
+      ilike(quotes.landlinePhone, pattern),
+      ilike(quotes.email, pattern),
       ilike(quotes.lineId, pattern),
     );
     if (searchCond) conditions.push(searchCond);
@@ -154,6 +158,7 @@ export async function listAdminQuotes(
         companyName: quotes.companyName,
         contactName: quotes.contactName,
         phone: quotes.phone,
+        landlinePhone: quotes.landlinePhone,
         lineId: quotes.lineId,
         totalAmount: quotes.totalAmount,
         validUntil: quotes.validUntil,
@@ -196,6 +201,7 @@ export async function listAdminQuotes(
       companyName: r.companyName,
       contactName: r.contactName,
       phone: r.phone,
+      landlinePhone: r.landlinePhone,
       lineId: r.lineId,
       totalAmount: Number(r.totalAmount),
       validUntil: r.validUntil,
@@ -256,6 +262,8 @@ export async function getAdminQuoteById(
     taxId: quote.taxId,
     invoiceTitle: quote.invoiceTitle,
     phone: quote.phone,
+    landlinePhone: quote.landlinePhone,
+    fax: quote.fax,
     email: quote.email,
     lineId: quote.lineId,
     shippingAddress: quote.shippingAddress,

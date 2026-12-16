@@ -6,6 +6,7 @@ import {
   confirmQuoteByShareToken,
   createSubmittedQuote,
   getQuoteByShareToken,
+  lookupQuoteShareToken,
   QuoteNotFoundError,
   QuoteStateError,
   QuoteValidationError,
@@ -89,6 +90,9 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
       contactName: "王小明",
       taxId: "12345678",
       phone: "0912-345-678",
+      landlinePhone: "04-7624868",
+      fax: "04-7623685",
+      email: "wang@example.com",
       lineId: "wang_line",
       shippingAddress: "台北市信義區測試路 1 號",
       paymentMethod: "bank_transfer",
@@ -176,14 +180,40 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
         customerType: "individual",
         contactName: "陳小姐",
         phone: "0911-111-111",
+        email: "chen@example.com",
         items: [],
       }),
     ).rejects.toThrow(QuoteValidationError);
 
+    // Reject missing both phone and landlinePhone even when lineId & email exist
     await expect(
       createSubmittedQuote(db, {
         customerType: "individual",
         contactName: "陳小姐",
+        email: "chen@example.com",
+        lineId: "chen_line",
+        items: [{ variantId: vMoq.id, quantity: 10 }],
+      }),
+    ).rejects.toThrow(QuoteValidationError);
+
+    // Reject missing email even when phone exists
+    await expect(
+      createSubmittedQuote(db, {
+        customerType: "individual",
+        contactName: "陳小姐",
+        phone: "0911-111-111",
+        email: "",
+        items: [{ variantId: vMoq.id, quantity: 10 }],
+      }),
+    ).rejects.toThrow(QuoteValidationError);
+
+    // Reject invalid email format
+    await expect(
+      createSubmittedQuote(db, {
+        customerType: "individual",
+        contactName: "陳小姐",
+        phone: "0911-111-111",
+        email: "not-an-email",
         items: [{ variantId: vMoq.id, quantity: 10 }],
       }),
     ).rejects.toThrow(QuoteValidationError);
@@ -193,6 +223,7 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
         customerType: "individual",
         contactName: "陳小姐",
         phone: "0911-111-111",
+        email: "chen@example.com",
         items: [{ variantId: vMoq.id, quantity: 5 }],
       }),
     ).rejects.toThrow(QuoteValidationError);
@@ -219,7 +250,10 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
       customerType: "company",
       companyName: "星光百貨",
       contactName: "林經理",
-      phone: "02-2345-6789",
+      phone: "0912-345-678",
+      landlinePhone: "02-2345-6789",
+      fax: "02-2345-6790",
+      email: "lin@starlight.tw",
       items: [{ variantId: variant.id, quantity: 2, customRequest: "含燈串" }],
     });
 
@@ -231,6 +265,8 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
     const found = await getQuoteByShareToken(db, created.shareToken);
     expect(found).not.toBeNull();
     expect(found?.quoteNumber).toBe(created.quoteNumber);
+    expect(found?.landlinePhone).toBe("02-2345-6789");
+    expect(found?.fax).toBe("02-2345-6790");
     expect(found?.items).toHaveLength(1);
     expect(found?.items[0].skuCodeSnapshot).toBe("XMAS-180");
     expect("internalNotes" in (found as unknown as Record<string, unknown>)).toBe(
@@ -261,7 +297,8 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
       customerType: "government",
       companyName: "台北市某國小",
       contactName: "陳主任",
-      phone: "02-2222-3333",
+      landlinePhone: "02-2222-3333",
+      email: "director@school.edu.tw",
       items: [{ variantId: variant.id, quantity: 10 }],
     });
 
@@ -304,5 +341,68 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
     await expect(
       confirmQuoteByShareToken(db, "invalid-token-999", { now }),
     ).rejects.toThrow(QuoteNotFoundError);
+  });
+
+  it("looks up quote shareToken by quoteNumber plus mobile, landline, or email", async () => {
+    const [prod] = await db
+      .insert(products)
+      .values({ slug: "lookup-prod", name: "禮盒組", isActive: true })
+      .returning();
+    const [variant] = await db
+      .insert(productVariants)
+      .values({
+        productId: prod.id,
+        skuCode: "LOOKUP-01",
+        salePrice: "800.00",
+        unit: "盒",
+        status: "active",
+      })
+      .returning();
+
+    const created = await createSubmittedQuote(db, {
+      customerType: "government",
+      companyName: "彰化縣政府",
+      contactName: "張承辦",
+      phone: "0988-123-456",
+      landlinePhone: "04-722-2151#123",
+      fax: "04-722-2152",
+      email: "Chang@Chcg.Gov.TW",
+      items: [{ variantId: variant.id, quantity: 5 }],
+    });
+
+    // Match by mobile (ignoring dashes/spaces & quoteNumber case)
+    const byMobile = await lookupQuoteShareToken(db, {
+      quoteNumber: created.quoteNumber.toLowerCase(),
+      contact: "0988123456",
+    });
+    expect(byMobile?.shareToken).toBe(created.shareToken);
+
+    // Match by landline (ignoring dashes)
+    const byLandline = await lookupQuoteShareToken(db, {
+      quoteNumber: created.quoteNumber,
+      contact: "047222151#123",
+    });
+    expect(byLandline?.shareToken).toBe(created.shareToken);
+
+    // Match by email (case-insensitive)
+    const byEmail = await lookupQuoteShareToken(db, {
+      quoteNumber: created.quoteNumber,
+      contact: "chang@chcg.gov.tw",
+    });
+    expect(byEmail?.shareToken).toBe(created.shareToken);
+
+    // Mismatched contact returns null
+    const wrongContact = await lookupQuoteShareToken(db, {
+      quoteNumber: created.quoteNumber,
+      contact: "wrong@example.com",
+    });
+    expect(wrongContact).toBeNull();
+
+    // Non-existent quoteNumber returns null
+    const missing = await lookupQuoteShareToken(db, {
+      quoteNumber: "QT-20990101-XXXXXX",
+      contact: "chang@chcg.gov.tw",
+    });
+    expect(missing).toBeNull();
   });
 });

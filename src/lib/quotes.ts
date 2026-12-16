@@ -20,7 +20,9 @@ export interface SubmitQuoteInput {
   taxId?: string;
   invoiceTitle?: string;
   phone?: string;
-  email?: string;
+  landlinePhone?: string;
+  fax?: string;
+  email: string;
   lineId?: string;
   shippingAddress?: string;
   paymentMethod?: PaymentMethod | null;
@@ -92,6 +94,8 @@ export interface PublicQuoteDetail {
   taxId: string;
   invoiceTitle: string;
   phone: string;
+  landlinePhone: string;
+  fax: string;
   email: string;
   lineId: string;
   shippingAddress: string;
@@ -149,13 +153,25 @@ export async function createSubmittedQuote(
 
   const contactName = (input.contactName ?? "").trim();
   if (!contactName) {
-    throw new QuoteValidationError("請填寫聯絡人姓名");
+    throw new QuoteValidationError("請填寫收貨人／聯絡人姓名");
   }
 
   const phone = (input.phone ?? "").trim();
+  const landlinePhone = (input.landlinePhone ?? "").trim();
+  const fax = (input.fax ?? "").trim();
+  const email = (input.email ?? "").trim();
   const lineId = (input.lineId ?? "").trim();
-  if (!phone && !lineId) {
-    throw new QuoteValidationError("請至少填寫聯絡電話或 LINE ID");
+
+  if (!phone && !landlinePhone) {
+    throw new QuoteValidationError("請至少填寫手機號碼或市內電話");
+  }
+
+  if (!email) {
+    throw new QuoteValidationError("請填寫 E-mail（用於寄送詢價單與正式報價單保存）");
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new QuoteValidationError("請填寫正確的 E-mail 格式");
   }
 
   if (
@@ -251,7 +267,9 @@ export async function createSubmittedQuote(
         taxId: (input.taxId ?? "").trim(),
         invoiceTitle: (input.invoiceTitle ?? "").trim(),
         phone,
-        email: (input.email ?? "").trim(),
+        landlinePhone,
+        fax,
+        email,
         lineId,
         shippingAddress: (input.shippingAddress ?? "").trim(),
         paymentMethod: input.paymentMethod ?? null,
@@ -337,6 +355,8 @@ export async function getQuoteByShareToken(
       taxId: quotes.taxId,
       invoiceTitle: quotes.invoiceTitle,
       phone: quotes.phone,
+      landlinePhone: quotes.landlinePhone,
+      fax: quotes.fax,
       email: quotes.email,
       lineId: quotes.lineId,
       shippingAddress: quotes.shippingAddress,
@@ -397,6 +417,8 @@ export async function getQuoteByShareToken(
     taxId: quote.taxId,
     invoiceTitle: quote.invoiceTitle,
     phone: quote.phone,
+    landlinePhone: quote.landlinePhone,
+    fax: quote.fax,
     email: quote.email,
     lineId: quote.lineId,
     shippingAddress: quote.shippingAddress,
@@ -468,4 +490,66 @@ export async function confirmQuoteByShareToken(
     throw new QuoteNotFoundError();
   }
   return refreshed;
+}
+
+export interface LookupQuoteInput {
+  quoteNumber: string;
+  contact: string;
+}
+
+export interface LookupQuoteResult {
+  quoteNumber: string;
+  shareToken: string;
+  status: QuoteStatus;
+}
+
+function normalizePhoneForCompare(value: string): string {
+  return value.replace(/[\s\-().]/g, "").toLowerCase();
+}
+
+export async function lookupQuoteShareToken(
+  db: AppDb,
+  input: LookupQuoteInput,
+): Promise<LookupQuoteResult | null> {
+  const quoteNumber = (input.quoteNumber ?? "").trim().toUpperCase();
+  const contact = (input.contact ?? "").trim();
+  if (!quoteNumber || !contact) return null;
+
+  const [quote] = await db
+    .select({
+      quoteNumber: quotes.quoteNumber,
+      shareToken: quotes.shareToken,
+      status: quotes.status,
+      phone: quotes.phone,
+      landlinePhone: quotes.landlinePhone,
+      email: quotes.email,
+    })
+    .from(quotes)
+    .where(eq(quotes.quoteNumber, quoteNumber))
+    .limit(1);
+
+  if (!quote) return null;
+
+  const normalizedEmail = contact.toLowerCase();
+  const normalizedPhone = normalizePhoneForCompare(contact);
+
+  const emailMatched =
+    quote.email.trim().length > 0 &&
+    quote.email.trim().toLowerCase() === normalizedEmail;
+  const mobileMatched =
+    quote.phone.trim().length > 0 &&
+    normalizePhoneForCompare(quote.phone) === normalizedPhone;
+  const landlineMatched =
+    quote.landlinePhone.trim().length > 0 &&
+    normalizePhoneForCompare(quote.landlinePhone) === normalizedPhone;
+
+  if (!emailMatched && !mobileMatched && !landlineMatched) {
+    return null;
+  }
+
+  return {
+    quoteNumber: quote.quoteNumber,
+    shareToken: quote.shareToken,
+    status: quote.status,
+  };
 }

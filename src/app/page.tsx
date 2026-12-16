@@ -4,7 +4,9 @@ import { getDb } from "@/db";
 import { getCatalogFilters, listCatalogProducts } from "@/lib/catalog";
 import { CatalogSearchForm } from "@/components/CatalogSearchForm";
 import { QuoteCartButton } from "@/components/QuoteCartButton";
+import { QuoteLookupButton } from "@/components/QuoteLookupButton";
 import { AddToQuoteButton } from "@/components/AddToQuoteButton";
+import { COMPANY_INFO } from "@/lib/company";
 
 export const dynamic = "force-dynamic";
 
@@ -124,6 +126,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             <CatalogSearchForm initialQuery={q ?? ""} />
           </Suspense>
 
+          <QuoteLookupButton />
           <QuoteCartButton />
         </div>
 
@@ -451,6 +454,30 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           )}
         </main>
       </div>
+
+      <footer className="mt-auto border-t border-slate-200 bg-white">
+        <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-600">
+          <div className="space-y-1">
+            <div className="font-bold text-slate-900 text-sm">
+              {COMPANY_INFO.name}
+            </div>
+            <div>
+              TEL：{COMPANY_INFO.phones.join("、")}｜FAX：{COMPANY_INFO.fax}
+            </div>
+            <div>地址：{COMPANY_INFO.address}</div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href={COMPANY_INFO.lineOfficialUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+            >
+              LINE 官方帳號 {COMPANY_INFO.lineOfficialId}
+            </a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
