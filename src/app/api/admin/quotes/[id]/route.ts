@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { requireAdminApiSession } from "@/lib/admin-auth";
+import { logger } from "@/lib/logger";
 import {
   getAdminQuoteById,
   updateAdminQuote,
@@ -50,6 +51,17 @@ export async function PATCH(
 
   try {
     const updated = await updateAdminQuote(db, id, body);
+    logger.info(
+      {
+        event: "admin.quote_updated",
+        staffId: auth.session.staffId,
+        quoteId: updated.id,
+        quoteNumber: updated.quoteNumber,
+        status: updated.status,
+        totalAmount: updated.totalAmount,
+      },
+      "Staff updated quote",
+    );
     return NextResponse.json(updated);
   } catch (err) {
     if (err instanceof QuoteNotFoundError) {
@@ -61,7 +73,10 @@ export async function PATCH(
     if (err instanceof QuoteStateError) {
       return NextResponse.json({ error: err.message }, { status: 409 });
     }
-    console.error("Failed to update admin quote:", err);
+    logger.error(
+      { err, event: "admin.quote_update_failed", quoteId: id },
+      "Failed to update admin quote",
+    );
     return NextResponse.json(
       { error: "更新報價單時發生伺服器錯誤" },
       { status: 500 },

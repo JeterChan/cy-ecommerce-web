@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
+import { logger } from "@/lib/logger";
 import {
   createSubmittedQuote,
   QuoteValidationError,
@@ -20,12 +21,22 @@ export async function POST(request: NextRequest) {
   try {
     const db = getDb();
     const result = await createSubmittedQuote(db, body);
+    logger.info(
+      {
+        event: "quote.submitted",
+        quoteId: result.id,
+        quoteNumber: result.quoteNumber,
+        itemCount: result.itemCount,
+        estimatedTotal: result.totals.estimatedTotal,
+      },
+      "Customer submitted quote",
+    );
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     if (err instanceof QuoteValidationError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
-    console.error("Failed to create quote:", err);
+    logger.error({ err, event: "quote.submit_failed" }, "Failed to create quote");
     return NextResponse.json(
       { error: "建立詢價單時發生伺服器錯誤，請稍後再試" },
       { status: 500 },
