@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
+import { logger } from "@/lib/logger";
 import {
   confirmQuoteByShareToken,
   QuoteNotFoundError,
@@ -21,6 +22,14 @@ export async function POST(
       db,
       decodeURIComponent(shareToken),
     );
+    logger.info(
+      {
+        event: "quote.confirmed_by_customer",
+        quoteId: confirmed.id,
+        quoteNumber: confirmed.quoteNumber,
+      },
+      "Customer confirmed quote",
+    );
     return NextResponse.json(confirmed);
   } catch (err) {
     if (err instanceof QuoteNotFoundError) {
@@ -29,7 +38,7 @@ export async function POST(
     if (err instanceof QuoteStateError) {
       return NextResponse.json({ error: err.message }, { status: 409 });
     }
-    console.error("Failed to confirm quote:", err);
+    logger.error({ err, event: "quote.confirm_failed" }, "Failed to confirm quote");
     return NextResponse.json(
       { error: "確認報價單時發生伺服器錯誤，請稍後再試" },
       { status: 500 },
