@@ -51,9 +51,11 @@ test.describe.serial("B2B Quote Lifecycle E2E Smoke Tests", () => {
     await drawer
       .getByRole("button", { name: /填寫聯絡資料並送出詢價/ })
       .click();
+    await drawer.getByPlaceholder("選填，例如：〇〇股份有限公司").fill("E2E 測試企業社");
     await drawer.getByPlaceholder("王小明").fill("王測試");
-    await drawer.getByPlaceholder("選填").first().fill("E2E 測試企業社");
     await drawer.getByPlaceholder("0912-345-678").fill("0900-123-456");
+    await drawer.getByPlaceholder("04-7624868 #123").fill("04-7624868");
+    await drawer.getByPlaceholder("name@company.com").fill("e2e@example.com");
 
     await drawer.getByRole("button", { name: "送出詢價單" }).click();
 
@@ -63,9 +65,12 @@ test.describe.serial("B2B Quote Lifecycle E2E Smoke Tests", () => {
     expect(numberText).toMatch(/^QT-\d{8}-[A-Z0-9]{6}$/);
     createdQuoteNumber = (numberText ?? "").trim();
 
-    const quoteLink = drawer.getByRole("link", { name: "檢視專屬報價單頁面" });
+    const quoteLink = drawer.getByRole("link", {
+      name: "檢視報價單／列印或另存 PDF",
+    });
     sharePath = (await quoteLink.getAttribute("href")) ?? "";
     expect(sharePath).toMatch(/^\/quotes\/[A-Za-z0-9_-]+$/);
+    await expect(drawer).toContainText("加入 LINE 官方帳號好友");
   });
 
   test("2. Staff logs into /admin, prices the Unpriced Variant, adds shipping, and marks quoted", async ({
@@ -111,7 +116,7 @@ test.describe.serial("B2B Quote Lifecycle E2E Smoke Tests", () => {
     await expect(page.getByText(/已更新報價單並切換狀態為「已正式報價/)).toBeVisible();
   });
 
-  test("3. Customer opens /quotes/[share_token], verifies printable layout & LINE summary, and confirms (accepted)", async ({
+  test("3. Customer looks up quote without login, verifies printable 8-column order layout & LINE OA card, and confirms (accepted)", async ({
     browser,
   }) => {
     expect(sharePath).toBeTruthy();
@@ -120,28 +125,42 @@ test.describe.serial("B2B Quote Lifecycle E2E Smoke Tests", () => {
     const guestContext = await browser.newContext();
     const page = await guestContext.newPage();
 
-    await page.goto(sharePath);
+    // Test guest quote lookup from homepage
+    await page.goto("/");
+    await page.getByRole("button", { name: "查詢詢價單" }).click();
+    const lookupDialog = page.getByRole("dialog", { name: "查詢詢價單進度" });
+    await lookupDialog.getByPlaceholder(/QT-/).fill(createdQuoteNumber);
+    await lookupDialog.getByPlaceholder(/0912-345-678/).fill("e2e@example.com");
+    await lookupDialog.getByRole("button", { name: "開啟報價單" }).click();
 
-    await expect(page.locator("article")).toContainText("駿英企業社 正式報價單");
+    await expect(page).toHaveURL(new RegExp(`${sharePath}$`));
+
+    await expect(page.locator("article")).toContainText("駿英企業社 詢價單／報價單");
+    await expect(page.locator("article")).toContainText("04-7624868");
+    await expect(page.locator("article")).toContainText("彰化市崙平南路139-3號");
     await expect(page.locator("article")).toContainText(createdQuoteNumber);
     await expect(page.locator("article")).toContainText("E2E 測試企業社");
     await expect(page.locator("article")).toContainText("NT$ 1,500");
     await expect(page.locator("article")).toContainText("NT$ 250");
 
-    // Print & LINE summary buttons present
+    // Print button & LINE OA card present; no copy LINE summary button
     await expect(
       page.getByRole("button", { name: "列印／另存 PDF" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "複製 LINE 報價摘要" }),
+      page.getByRole("button", { name: /複製 LINE/ }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: "加入 LINE 官方帳號好友" }),
     ).toBeVisible();
 
-    // Customer confirms the quote
+    // Customer confirms the quote -> title switches to 駿英企業社 訂購單
     const confirmBtn = page.getByRole("button", { name: "✓ 確認此報價單" });
     await expect(confirmBtn).toBeVisible();
     await confirmBtn.click();
 
     await expect(page.getByText(/確認此報價單，駿英企業社將盡速為您安排/)).toBeVisible();
+    await expect(page.locator("article")).toContainText("駿英企業社 訂購單");
     await expect(confirmBtn).toBeHidden();
 
     await guestContext.close();

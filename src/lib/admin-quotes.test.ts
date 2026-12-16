@@ -51,6 +51,7 @@ describe("admin-quotes (against real PostgreSQL)", () => {
       companyName: "大豐貿易有限公司",
       contactName: "陳經理",
       phone: "0912-000-111",
+      email: "chen@dafeng.tw",
       items: [{ variantId: variant.id, quantity: 5 }],
     });
 
@@ -58,7 +59,8 @@ describe("admin-quotes (against real PostgreSQL)", () => {
       customerType: "government",
       companyName: "新北市政府",
       contactName: "林科員",
-      phone: "02-2960-3456",
+      landlinePhone: "02-2960-3456",
+      email: "lin@ntpc.gov.tw",
       items: [{ variantId: variant.id, quantity: 2 }],
     });
 
@@ -99,6 +101,7 @@ describe("admin-quotes (against real PostgreSQL)", () => {
       companyName: "榮耀科技",
       contactName: "張總監",
       phone: "0933-888-999",
+      email: "chang@glorytech.tw",
       items: [{ variantId: vUnpriced.id, quantity: 10, customRequest: "雷射雕刻" }],
     });
 

@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { LineOfficialCard } from "@/components/LineOfficialCard";
 import { useQuoteCart } from "@/components/QuoteCartProvider";
-import { formatLineQuoteSummary } from "@/lib/quote-pricing";
 import type { CreatedQuoteResult, CustomerType, PaymentMethod } from "@/lib/quotes";
 
 type DrawerStep = "cart" | "checkout" | "success";
@@ -27,6 +27,8 @@ export function QuoteDrawer() {
   const [taxId, setTaxId] = useState("");
   const [invoiceTitle, setInvoiceTitle] = useState("");
   const [phone, setPhone] = useState("");
+  const [landlinePhone, setLandlinePhone] = useState("");
+  const [fax, setFax] = useState("");
   const [lineId, setLineId] = useState("");
   const [email, setEmail] = useState("");
   const [shippingAddress, setShippingAddress] = useState("");
@@ -38,11 +40,7 @@ export function QuoteDrawer() {
   const [createdQuote, setCreatedQuote] = useState<CreatedQuoteResult | null>(
     null,
   );
-  const [submittedContact, setSubmittedContact] = useState<{
-    contactName: string;
-    companyName: string;
-  } | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState("");
 
   if (!isOpen) return null;
 
@@ -50,7 +48,7 @@ export function QuoteDrawer() {
     if (step === "success") {
       setStep("cart");
       setCreatedQuote(null);
-      setCopied(false);
+      setSubmittedEmail("");
     }
     setErrorMsg(null);
     closeDrawer();
@@ -61,11 +59,15 @@ export function QuoteDrawer() {
     setErrorMsg(null);
 
     if (!contactName.trim()) {
-      setErrorMsg("請填寫聯絡人姓名");
+      setErrorMsg("請填寫收貨人／聯絡人姓名");
       return;
     }
-    if (!phone.trim() && !lineId.trim()) {
-      setErrorMsg("請至少填寫聯絡電話或 LINE ID");
+    if (!phone.trim() && !landlinePhone.trim()) {
+      setErrorMsg("請至少填寫手機號碼或市內電話");
+      return;
+    }
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setErrorMsg("請填寫正確的 E-mail（系統會將詢價單與正式報價單寄送至此信箱保存）");
       return;
     }
 
@@ -81,6 +83,8 @@ export function QuoteDrawer() {
           taxId,
           invoiceTitle,
           phone,
+          landlinePhone,
+          fax,
           lineId,
           email,
           shippingAddress,
@@ -101,34 +105,13 @@ export function QuoteDrawer() {
       }
 
       setCreatedQuote(data as CreatedQuoteResult);
-      setSubmittedContact({ contactName, companyName });
+      setSubmittedEmail(email.trim());
       clearCart();
       setStep("success");
     } catch {
       setErrorMsg("網路連線異常，請稍後再試");
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function handleCopyLineSummary() {
-    if (!createdQuote || !submittedContact) return;
-    const shareUrl = `${window.location.origin}/quotes/${createdQuote.shareToken}`;
-    const text = formatLineQuoteSummary({
-      quoteNumber: createdQuote.quoteNumber,
-      contactName: submittedContact.contactName,
-      companyName: submittedContact.companyName,
-      itemCount: createdQuote.itemCount,
-      estimatedTotal: createdQuote.totals.estimatedTotal,
-      hasUnpricedItems: createdQuote.totals.hasUnpricedItems,
-      shareUrl,
-    });
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 3000);
-    } catch {
-      // Fallback ignored
     }
   }
 
@@ -410,7 +393,19 @@ export function QuoteDrawer() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    聯絡人姓名 <span className="text-red-600">*</span>
+                    訂貨單位（公司／機關名稱）
+                  </label>
+                  <input
+                    type="text"
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    placeholder="選填，例如：〇〇股份有限公司"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    收貨人／聯絡人 <span className="text-red-600">*</span>
                   </label>
                   <input
                     type="text"
@@ -421,48 +416,21 @@ export function QuoteDrawer() {
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    公司／機關名稱
-                  </label>
-                  <input
-                    type="text"
-                    value={companyName}
-                    onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="選填"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
-                  />
-                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    聯絡電話（與 LINE 擇一必填）
-                  </label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="0912-345-678"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    LINE ID（與電話擇一必填）
+                    發票抬頭（選填）
                   </label>
                   <input
                     type="text"
-                    value={lineId}
-                    onChange={(e) => setLineId(e.target.value)}
-                    placeholder="方便對照 LINE 官方帳號訊息"
+                    value={invoiceTitle}
+                    onChange={(e) => setInvoiceTitle(e.target.value)}
+                    placeholder="若同訂貨單位可免填"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     統一編號（選填）
@@ -475,33 +443,82 @@ export function QuoteDrawer() {
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
                   />
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    發票抬頭（選填）
+                    手機號碼 <span className="text-red-600">*</span>
+                    <span className="text-[10px] font-normal text-slate-500">（與市話擇一）</span>
+                  </label>
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="0912-345-678"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    市內電話 <span className="text-red-600">*</span>
+                    <span className="text-[10px] font-normal text-slate-500">（與手機擇一）</span>
+                  </label>
+                  <input
+                    type="tel"
+                    value={landlinePhone}
+                    onChange={(e) => setLandlinePhone(e.target.value)}
+                    placeholder="04-7624868 #123"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  E-mail <span className="text-red-600">*</span>
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@company.com"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                />
+                <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2.5 py-1 mt-1">
+                  系統會將詢價單與後續正式報價單寄送至此 E-mail 保存，免辦會員即可隨時追蹤。
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    傳真號碼（選填）
+                  </label>
+                  <input
+                    type="tel"
+                    value={fax}
+                    onChange={(e) => setFax(e.target.value)}
+                    placeholder="04-7623685"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    LINE 顯示名稱（選填）
                   </label>
                   <input
                     type="text"
-                    value={invoiceTitle}
-                    onChange={(e) => setInvoiceTitle(e.target.value)}
-                    placeholder="若同公司名稱可免填"
+                    value={lineId}
+                    onChange={(e) => setLineId(e.target.value)}
+                    placeholder="方便對照 LINE 官方帳號對話"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Email（選填）
-                  </label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@company.com"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
-                  />
-                </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     預計付款方式（選填）
@@ -520,19 +537,18 @@ export function QuoteDrawer() {
                     <option value="check">支票</option>
                   </select>
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  收件地址（選填，供估算運費）
-                </label>
-                <input
-                  type="text"
-                  value={shippingAddress}
-                  onChange={(e) => setShippingAddress(e.target.value)}
-                  placeholder="縣市／鄉鎮區／詳細地址"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
-                />
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    住址／收件地址（選填）
+                  </label>
+                  <input
+                    type="text"
+                    value={shippingAddress}
+                    onChange={(e) => setShippingAddress(e.target.value)}
+                    placeholder="縣市／鄉鎮區／詳細地址"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                  />
+                </div>
               </div>
 
               <div>
@@ -575,8 +591,10 @@ export function QuoteDrawer() {
               <div className="text-sm font-bold text-emerald-800">
                 ✓ 詢價單已成功送出！
               </div>
-              <p className="text-xs text-emerald-700 mt-1">
-                業主將於確認庫存、補齊未標價品項與運費後，透過 LINE 回傳正式報價單。
+              <p className="text-xs text-emerald-700 mt-1 leading-relaxed">
+                詢價單追蹤連結將寄送至{" "}
+                <strong className="font-mono">{submittedEmail}</strong>{" "}
+                保存。業主確認庫存、未標價品項與運費後，會寄發正式報價單通知。
               </p>
             </div>
 
@@ -602,23 +620,15 @@ export function QuoteDrawer() {
             </div>
 
             <div className="space-y-2.5">
-              <button
-                type="button"
-                onClick={handleCopyLineSummary}
-                className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold"
-              >
-                {copied
-                  ? "✓ 已複製！請貼至 LINE @066bmnnh"
-                  : "一鍵複製 LINE 詢價摘要"}
-              </button>
-
               <Link
                 href={`/quotes/${createdQuote.shareToken}`}
                 onClick={handleClose}
-                className="block w-full text-center py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800"
+                className="block w-full text-center py-2.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-bold"
               >
-                檢視專屬報價單頁面
+                檢視報價單／列印或另存 PDF
               </Link>
+
+              <LineOfficialCard compact />
 
               <button
                 type="button"
