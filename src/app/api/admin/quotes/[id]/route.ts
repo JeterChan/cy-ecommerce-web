@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { requireAdminApiSession } from "@/lib/admin-auth";
 import { logger } from "@/lib/logger";
+import { notifyQuoteQuoted } from "@/lib/notifications/quote-notifications";
 import {
   getAdminQuoteById,
   updateAdminQuote,
@@ -62,6 +63,27 @@ export async function PATCH(
       },
       "Staff updated quote",
     );
+
+    if (body.status === "quoted" && updated.status === "quoted") {
+      await notifyQuoteQuoted(
+        {
+          id: updated.id,
+          quoteNumber: updated.quoteNumber,
+          shareToken: updated.shareToken,
+          status: updated.status,
+          companyName: updated.companyName,
+          contactName: updated.contactName,
+          phone: updated.phone,
+          email: updated.email,
+          itemCount: updated.items.length,
+          totalAmount: updated.totalAmount,
+          validUntil: updated.validUntil,
+          hasUnpricedItems: updated.hasUnpricedItems,
+        },
+        { baseUrl: process.env.APP_BASE_URL || request.nextUrl.origin },
+      );
+    }
+
     return NextResponse.json(updated);
   } catch (err) {
     if (err instanceof QuoteNotFoundError) {
