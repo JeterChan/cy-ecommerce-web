@@ -1,0 +1,206 @@
+import { describe, expect, it, vi } from "vitest";
+import { sendEmail, type EmailPayload } from "@/lib/notifications/email";
+import { sendOwnerLinePush } from "@/lib/notifications/line";
+import {
+  notifyQuoteAccepted,
+  notifyQuoteQuoted,
+  notifyQuoteSubmitted,
+  type QuoteNotificationSnapshot,
+} from "@/lib/notifications/quote-notifications";
+
+const SAMPLE_QUOTE: QuoteNotificationSnapshot = {
+  id: "11111111-2222-3333-4444-555555555555",
+  quoteNumber: "QT-20261217-ABCDEF",
+  shareToken: "share-token-xyz-123456",
+  status: "submitted",
+  companyName: "彰化測試股份有限公司",
+  contactName: "王小明",
+  phone: "0912-345-678",
+  email: "buyer@example.com",
+  itemCount: 3,
+  totalAmount: 25600,
+  validUntil: "2027-01-15",
+  hasUnpricedItems: false,
+};
+
+describe("SMTP email & LINE owner notifications", () => {
+  it("falls back to log mode when SMTP_HOST is not configured", async () => {
+    const result = await sendEmail(
+      {
+        to: "buyer@example.com",
+        subject: "測試主旨",
+        text: "測試內容",
+      },
+      { env: {} },
+    );
+    expect(result).toEqual({ delivered: false, mode: "log" });
+  });
+
+  it("skips LINE push when credentials are missing and sends proper payload when configured", async () => {
+    const skipped = await sendOwnerLinePush("測試提醒", { env: {} });
+    expect(skipped).toEqual({ delivered: false, mode: "skipped" });
+
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => "{}",
+    });
+
+    const pushed = await sendOwnerLinePush("有新詢價單", {
+      env: {
+        LINE_CHANNEL_ACCESS_TOKEN: "line-secret-token",
+        LINE_OWNER_USER_ID: "U1234567890abcdef",
+      },
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    });
+
+    expect(pushed).toEqual({ delivered: true, mode: "line" });
+    expect(mockFetch).toHaveBeenCalledWith(
+      "https://api.line.me/v2/bot/message/push",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          Authorization: "Bearer line-secret-token",
+          "Content-Type": "application/json",
+        }),
+      }),
+    );
+    const sentBody = JSON.parse(mockFetch.mock.calls[0][1].body as string);
+    expect(sentBody).toEqual({
+      to: "U1234567890abcdef",
+      messages: [{ type: "text", text: "有新詢價單" }],
+    });
+  });
+
+  it("dispatches customer receipt email, owner email, and owner LINE push on quote submitted", async () => {
+    const sentEmails: EmailPayload[] = [];
+    const sentLineMsgs: string[] = [];
+
+    await notifyQuoteSubmitted(SAMPLE_QUOTE, {
+      baseUrl: "https://shop.junying.tw",
+      ownerEmail: "owner@junying.tw",
+      sendEmailImpl: async (payload) => {
+        sentEmails.push(payload);
+        return { delivered: true, mode: "smtp" };
+      },
+      sendLineImpl: async (text) => {
+        sentLineMsgs.push(text);
+        return { delivered: true, mode: "line" };
+      },
+    });
+
+    expect(sentEmails).toHaveLength(2);
+    const customerMail = sentEmails.find((m) => m.to === "buyer@example.com");
+    const ownerMail = sentEmails.find((m) => m.to === "owner@junying.tw");
+
+    expect(customerMail?.subject).toContain("QT-20261217-ABCDEF");
+    expect(customerMail?.text).toContain(
+      "https://shop.junying.tw/quotes/share-token-xyz-123456",
+    );
+    expect(customerMail?.text).toContain("04-7624868");
+
+    expect(ownerMail?.subject).toContain("新詢價單");
+    expect(ownerMail?.text).toContain(
+      "https://shop.junying.tw/admin/quotes/11111111-2222-3333-4444-555555555555",
+    );
+
+    expect(sentLineMsgs).toHaveLength(1);
+    expect(sentLineMsgs[0]).toContain("QT-20261217-ABCDEF");
+    expect(sentLineMsgs[0]).toContain("彰化測試股份有限公司");
+  });
+
+  it("dispatches formal quote email to customer when status becomes quoted", async () => {
+    const sentEmails: EmailPayload[] = [];
+
+    await notifyQuoteQuoted(
+      { ...SAMPLE_QUOTE, status: "quoted" },
+      {
+        baseUrl: "https://shop.junying.tw",
+        sendEmailImpl: async (payload) => {
+          sentEmails.push(payload);
+          return { delivered: true, mode: "smtp" };
+        },
+      },
+    );
+
+    expect(sentEmails).toHaveLength(1);
+    expect(sentEmails[0].to).toBe("buyer@example.com");
+    expect(sentEmails[0].subject).toContain("正式報價單");
+    expect(sentEmails[0].text).toContain("25,600");
+    expect(sentEmails[0].text).toContain("2027-01-15");
+    expect(sentEmails[0].text).toContain(
+      "https://shop.junying.tw/quotes/share-token-xyz-123456",
+    );
+  });
+
+  it("dispatches customer order confirmation email and owner email + LINE push on accepted", async () => {
+    const sentEmails: EmailPayload[] = [];
+    const sentLineMsgs: string[] = [];
+
+    await notifyQuoteAccepted(
+      { ...SAMPLE_QUOTE, status: "accepted" },
+      {
+        baseUrl: "https://shop.junying.tw",
+        ownerEmail: "owner@junying.tw",
+        sendEmailImpl: async (payload) => {
+          sentEmails.push(payload);
+          return { delivered: true, mode: "smtp" };
+        },
+        sendLineImpl: async (text) => {
+          sentLineMsgs.push(text);
+          return { delivered: true, mode: "line" };
+        },
+      },
+    );
+
+    expect(sentEmails).toHaveLength(2);
+    const customerMail = sentEmails.find((m) => m.to === "buyer@example.com");
+    const ownerMail = sentEmails.find((m) => m.to === "owner@junying.tw");
+
+    expect(customerMail?.subject).toContain("訂購單");
+    expect(customerMail?.text).toContain("已確認成立");
+    expect(ownerMail?.subject).toContain("客戶已確認");
+    expect(sentLineMsgs).toHaveLength(1);
+    expect(sentLineMsgs[0]).toContain("客戶已確認報價單");
+  });
+
+  it("never throws even when both email and LINE transports fail", async () => {
+    const failingEmail = async () => {
+      throw new Error("SMTP connection timeout");
+    };
+    const failingLine = async () => {
+      throw new Error("LINE API 500");
+    };
+
+    await expect(
+      notifyQuoteSubmitted(SAMPLE_QUOTE, {
+        baseUrl: "https://shop.junying.tw",
+        ownerEmail: "owner@junying.tw",
+        sendEmailImpl: failingEmail,
+        sendLineImpl: failingLine,
+      }),
+    ).resolves.toBeUndefined();
+
+    await expect(
+      notifyQuoteQuoted(
+        { ...SAMPLE_QUOTE, status: "quoted" },
+        {
+          baseUrl: "https://shop.junying.tw",
+          sendEmailImpl: failingEmail,
+        },
+      ),
+    ).resolves.toBeUndefined();
+
+    await expect(
+      notifyQuoteAccepted(
+        { ...SAMPLE_QUOTE, status: "accepted" },
+        {
+          baseUrl: "https://shop.junying.tw",
+          ownerEmail: "owner@junying.tw",
+          sendEmailImpl: failingEmail,
+          sendLineImpl: failingLine,
+        },
+      ),
+    ).resolves.toBeUndefined();
+  });
+});

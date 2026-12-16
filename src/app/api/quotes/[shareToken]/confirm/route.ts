@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { logger } from "@/lib/logger";
+import { notifyQuoteAccepted } from "@/lib/notifications/quote-notifications";
 import {
   confirmQuoteByShareToken,
   QuoteNotFoundError,
@@ -11,7 +12,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ shareToken: string }> },
 ) {
   const { shareToken } = await context.params;
@@ -30,6 +31,25 @@ export async function POST(
       },
       "Customer confirmed quote",
     );
+
+    await notifyQuoteAccepted(
+      {
+        id: confirmed.id,
+        quoteNumber: confirmed.quoteNumber,
+        shareToken: confirmed.shareToken,
+        status: confirmed.status,
+        companyName: confirmed.companyName,
+        contactName: confirmed.contactName,
+        phone: confirmed.phone,
+        email: confirmed.email,
+        itemCount: confirmed.items.length,
+        totalAmount: confirmed.totalAmount,
+        validUntil: confirmed.validUntil,
+        hasUnpricedItems: confirmed.hasUnpricedItems,
+      },
+      { baseUrl: process.env.APP_BASE_URL || request.nextUrl.origin },
+    );
+
     return NextResponse.json(confirmed);
   } catch (err) {
     if (err instanceof QuoteNotFoundError) {

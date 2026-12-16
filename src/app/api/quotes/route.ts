@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { logger } from "@/lib/logger";
+import { notifyQuoteSubmitted } from "@/lib/notifications/quote-notifications";
 import {
   createSubmittedQuote,
   QuoteValidationError,
@@ -31,6 +32,25 @@ export async function POST(request: NextRequest) {
       },
       "Customer submitted quote",
     );
+
+    await notifyQuoteSubmitted(
+      {
+        id: result.id,
+        quoteNumber: result.quoteNumber,
+        shareToken: result.shareToken,
+        status: result.status,
+        companyName: (body.companyName ?? "").trim(),
+        contactName: (body.contactName ?? "").trim(),
+        phone: (body.phone ?? "").trim(),
+        email: (body.email ?? "").trim(),
+        itemCount: result.itemCount,
+        totalAmount: result.totals.estimatedTotal,
+        validUntil: null,
+        hasUnpricedItems: result.totals.hasUnpricedItems,
+      },
+      { baseUrl: process.env.APP_BASE_URL || request.nextUrl.origin },
+    );
+
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     if (err instanceof QuoteValidationError) {
