@@ -24,7 +24,7 @@ export interface SubmitQuoteInput {
   fax?: string;
   email: string;
   lineId?: string;
-  shippingAddress?: string;
+  shippingAddress: string;
   paymentMethod?: PaymentMethod | null;
   buyerNotes?: string;
   items: SubmitQuoteItemInput[];
@@ -174,6 +174,11 @@ export async function createSubmittedQuote(
     throw new QuoteValidationError("請填寫正確的 E-mail 格式");
   }
 
+  const shippingAddress = (input.shippingAddress ?? "").trim();
+  if (!shippingAddress) {
+    throw new QuoteValidationError("請填寫住址／收件地址（供估算運費與配送）");
+  }
+
   if (
     input.paymentMethod &&
     !VALID_PAYMENT_METHODS.has(input.paymentMethod)
@@ -271,7 +276,7 @@ export async function createSubmittedQuote(
         fax,
         email,
         lineId,
-        shippingAddress: (input.shippingAddress ?? "").trim(),
+        shippingAddress,
         paymentMethod: input.paymentMethod ?? null,
         subtotalEligible: totals.subtotalEligible.toFixed(2),
         subtotalIneligible: totals.subtotalIneligible.toFixed(2),

@@ -56,6 +56,9 @@ test.describe.serial("B2B Quote Lifecycle E2E Smoke Tests", () => {
     await drawer.getByPlaceholder("0912-345-678").fill("0900-123-456");
     await drawer.getByPlaceholder("04-7624868 #123").fill("04-7624868");
     await drawer.getByPlaceholder("name@company.com").fill("e2e@example.com");
+    await drawer
+      .getByPlaceholder(/縣市／鄉鎮區／詳細地址/)
+      .fill("彰化市崙平南路 139-3 號");
 
     await drawer.getByRole("button", { name: "送出詢價單" }).click();
 

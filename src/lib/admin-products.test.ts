@@ -140,6 +140,7 @@ describe("admin-products (against real PostgreSQL)", () => {
       contactName: "林先生",
       phone: "0912-123-456",
       email: "lin@example.com",
+      shippingAddress: "彰化市測試路 10 號",
       items: [{ variantId: variant.id, quantity: 10 }],
     });
     expect(quote1.totals.subtotalEligible).toBe(0);
@@ -158,6 +159,7 @@ describe("admin-products (against real PostgreSQL)", () => {
       contactName: "林先生",
       phone: "0912-123-456",
       email: "lin@example.com",
+      shippingAddress: "彰化市測試路 10 號",
       items: [{ variantId: variant.id, quantity: 2 }],
     });
     expect(quote2.totals.hasUnpricedItems).toBe(true);
