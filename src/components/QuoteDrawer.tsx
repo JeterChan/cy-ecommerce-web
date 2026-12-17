@@ -70,6 +70,10 @@ export function QuoteDrawer() {
       setErrorMsg("請填寫正確的 E-mail（系統會將詢價單與正式報價單寄送至此信箱保存）");
       return;
     }
+    if (!shippingAddress.trim()) {
+      setErrorMsg("請填寫住址／收件地址（供估算運費與配送）");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -518,37 +522,40 @@ export function QuoteDrawer() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    預計付款方式（選填）
-                  </label>
-                  <select
-                    value={paymentMethod}
-                    onChange={(e) =>
-                      setPaymentMethod(e.target.value as PaymentMethod | "")
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
-                  >
-                    <option value="">由業主報價時確認</option>
-                    <option value="bank_transfer">銀行匯款／ATM</option>
-                    <option value="cod">貨到付款</option>
-                    <option value="postal_giro">郵政劃撥</option>
-                    <option value="check">支票</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    住址／收件地址（選填）
-                  </label>
-                  <input
-                    type="text"
-                    value={shippingAddress}
-                    onChange={(e) => setShippingAddress(e.target.value)}
-                    placeholder="縣市／鄉鎮區／詳細地址"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  住址／收件地址 <span className="text-red-600">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={shippingAddress}
+                  onChange={(e) => setShippingAddress(e.target.value)}
+                  placeholder="縣市／鄉鎮區／詳細地址（供估算運費與配送）"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  預計付款方式（選填）
+                </label>
+                <select
+                  value={paymentMethod}
+                  onChange={(e) =>
+                    setPaymentMethod(e.target.value as PaymentMethod | "")
+                  }
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+                >
+                  <option value="">由業主報價後再確認</option>
+                  <option value="bank_transfer">銀行匯款／ATM</option>
+                  <option value="cod">貨到付款</option>
+                  <option value="postal_giro">郵政劃撥</option>
+                  <option value="check">支票</option>
+                </select>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  可先選擇偏好的付款方式（報價完成後將直接沿用），或維持「由業主報價後再確認」；實際付款資訊將於報價確認後提供。
+                </p>
               </div>
 
               <div>

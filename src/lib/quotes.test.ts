@@ -181,6 +181,7 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
         contactName: "陳小姐",
         phone: "0911-111-111",
         email: "chen@example.com",
+        shippingAddress: "彰化市測試路 1 號",
         items: [],
       }),
     ).rejects.toThrow(QuoteValidationError);
@@ -192,6 +193,7 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
         contactName: "陳小姐",
         email: "chen@example.com",
         lineId: "chen_line",
+        shippingAddress: "彰化市測試路 1 號",
         items: [{ variantId: vMoq.id, quantity: 10 }],
       }),
     ).rejects.toThrow(QuoteValidationError);
@@ -203,6 +205,7 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
         contactName: "陳小姐",
         phone: "0911-111-111",
         email: "",
+        shippingAddress: "彰化市測試路 1 號",
         items: [{ variantId: vMoq.id, quantity: 10 }],
       }),
     ).rejects.toThrow(QuoteValidationError);
@@ -214,6 +217,19 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
         contactName: "陳小姐",
         phone: "0911-111-111",
         email: "not-an-email",
+        shippingAddress: "彰化市測試路 1 號",
+        items: [{ variantId: vMoq.id, quantity: 10 }],
+      }),
+    ).rejects.toThrow(QuoteValidationError);
+
+    // Reject missing shippingAddress
+    await expect(
+      createSubmittedQuote(db, {
+        customerType: "individual",
+        contactName: "陳小姐",
+        phone: "0911-111-111",
+        email: "chen@example.com",
+        shippingAddress: "",
         items: [{ variantId: vMoq.id, quantity: 10 }],
       }),
     ).rejects.toThrow(QuoteValidationError);
@@ -224,6 +240,7 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
         contactName: "陳小姐",
         phone: "0911-111-111",
         email: "chen@example.com",
+        shippingAddress: "彰化市測試路 1 號",
         items: [{ variantId: vMoq.id, quantity: 5 }],
       }),
     ).rejects.toThrow(QuoteValidationError);
@@ -254,6 +271,7 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
       landlinePhone: "02-2345-6789",
       fax: "02-2345-6790",
       email: "lin@starlight.tw",
+      shippingAddress: "台北市中山區星光路 10 號",
       items: [{ variantId: variant.id, quantity: 2, customRequest: "含燈串" }],
     });
 
@@ -299,6 +317,7 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
       contactName: "陳主任",
       landlinePhone: "02-2222-3333",
       email: "director@school.edu.tw",
+      shippingAddress: "台北市大安區學校路 88 號",
       items: [{ variantId: variant.id, quantity: 10 }],
     });
 
@@ -367,6 +386,7 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
       landlinePhone: "04-722-2151#123",
       fax: "04-722-2152",
       email: "Chang@Chcg.Gov.TW",
+      shippingAddress: "彰化市中山路二段 416 號",
       items: [{ variantId: variant.id, quantity: 5 }],
     });
 

@@ -285,7 +285,7 @@ export function PublicQuoteView({
               <span className="text-slate-900">
                 {quote.paymentMethod
                   ? PAYMENT_METHOD_LABELS[quote.paymentMethod]
-                  : "由業主報價時確認"}
+                  : "由業主報價後再確認"}
               </span>
             </div>
           </div>

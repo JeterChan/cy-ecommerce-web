@@ -52,6 +52,7 @@ describe("admin-quotes (against real PostgreSQL)", () => {
       contactName: "陳經理",
       phone: "0912-000-111",
       email: "chen@dafeng.tw",
+      shippingAddress: "台中市西屯區大豐路 1 號",
       items: [{ variantId: variant.id, quantity: 5 }],
     });
 
@@ -61,6 +62,7 @@ describe("admin-quotes (against real PostgreSQL)", () => {
       contactName: "林科員",
       landlinePhone: "02-2960-3456",
       email: "lin@ntpc.gov.tw",
+      shippingAddress: "新北市板橋區中山路一段 161 號",
       items: [{ variantId: variant.id, quantity: 2 }],
     });
 
@@ -102,6 +104,7 @@ describe("admin-quotes (against real PostgreSQL)", () => {
       contactName: "張總監",
       phone: "0933-888-999",
       email: "chang@glorytech.tw",
+      shippingAddress: "新竹市東區科學園區路 9 號",
       items: [{ variantId: vUnpriced.id, quantity: 10, customRequest: "雷射雕刻" }],
     });
 
