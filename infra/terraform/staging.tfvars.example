@@ -1,0 +1,27 @@
+# Copy to staging.tfvars (ignored by git) and fill in real values.
+environment           = "staging"
+project_name          = "cy-ecommerce-web"
+neon_region_id        = "aws-ap-southeast-1"
+cloudflare_account_id = "replace-with-your-cloudflare-account-id"
+r2_bucket_location    = "APAC"
+github_repo           = "JeterChan/cy-ecommerce-web"
+production_branch     = "main"
+robots_disallow_all   = true
+
+# Optional: leave empty to default to https://cy-ecommerce-web-staging.vercel.app
+app_base_url = ""
+
+# Gmail SMTP (test inbox + 16-char Gmail App Password)
+owner_notify_email = "your-test-owner@gmail.com"
+smtp_host          = "smtp.gmail.com"
+smtp_port          = "587"
+smtp_secure        = "false"
+smtp_user          = "your-gmail@gmail.com"
+smtp_pass          = "replace-with-16-char-app-password"
+smtp_from          = "駿英企業社測試站 <your-gmail@gmail.com>"
+
+# Test LINE Messaging API channel
+next_public_line_oa_id    = "@your-test-line-oa"
+next_public_line_oa_url   = "https://line.me/R/ti/p/%40your-test-line-oa"
+line_channel_access_token = "replace-with-test-channel-access-token"
+line_owner_user_id        = "Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
