@@ -1,0 +1,24 @@
+# Copy to production.tfvars (ignored by git) when promoting to production.
+environment           = "production"
+project_name          = "cy-ecommerce-web"
+neon_region_id        = "aws-ap-southeast-1"
+cloudflare_account_id = "replace-with-your-cloudflare-account-id"
+r2_bucket_location    = "APAC"
+github_repo           = "JeterChan/cy-ecommerce-web"
+production_branch     = "main"
+robots_disallow_all   = false
+
+app_base_url = "https://shop.junying.tw"
+
+owner_notify_email = "owner@junying.tw"
+smtp_host          = "smtp.gmail.com"
+smtp_port          = "587"
+smtp_secure        = "false"
+smtp_user          = "noreply@junying.tw"
+smtp_pass          = "replace-with-16-char-app-password"
+smtp_from          = "駿英企業社 <noreply@junying.tw>"
+
+next_public_line_oa_id    = "@066bmnnh"
+next_public_line_oa_url   = "https://line.me/R/ti/p/%40066bmnnh"
+line_channel_access_token = "replace-with-prod-channel-access-token"
+line_owner_user_id        = "Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
