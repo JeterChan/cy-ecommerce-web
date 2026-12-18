@@ -22,11 +22,9 @@ const USAGE = `用法：
 
 function readTerraformOutput(name) {
   try {
-    return execFileSync(
-      "terraform",
-      ["-chdir=infra/terraform", "output", "-raw", name],
-      { encoding: "utf8" },
-    ).trim();
+    return execFileSync("terraform", ["-chdir=infra/terraform", "output", "-raw", name], {
+      encoding: "utf8",
+    }).trim();
   } catch (err) {
     if (err?.code === "ENOENT") {
       throw new Error(
@@ -57,9 +55,7 @@ async function main() {
 
   await client.connect();
   try {
-    const check = await client.query(
-      "SELECT to_regclass('public.products') AS products_table",
-    );
+    const check = await client.query("SELECT to_regclass('public.products') AS products_table");
     const alreadyInitialized = Boolean(check.rows[0]?.products_table);
 
     if (alreadyInitialized && !force) {
@@ -82,9 +78,7 @@ async function main() {
     const { rows } = await client.query(
       "SELECT count(*)::int AS variant_count FROM product_variants",
     );
-    console.log(
-      `✓ 資料庫初始化完成（product_variants 共 ${rows[0].variant_count} 筆）。`,
-    );
+    console.log(`✓ 資料庫初始化完成（product_variants 共 ${rows[0].variant_count} 筆）。`);
   } finally {
     await client.end();
   }

@@ -17,6 +17,4 @@ export declare function resolveDbInitConfig(
   argv?: string[],
 ): DbInitConfig;
 
-export declare function resolveR2SyncConfig(
-  env?: Record<string, string | undefined>,
-): R2SyncConfig;
+export declare function resolveR2SyncConfig(env?: Record<string, string | undefined>): R2SyncConfig;

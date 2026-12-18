@@ -18,15 +18,15 @@
 
 ## 決策紀錄（Decisions）
 
-| # | 決策項目 | 最終決定 | 理由與取捨 |
-|---|---|---|---|
-| 1 | 資料庫引擎 | **PostgreSQL 15+**（UUID 主鍵 + `JSONB` + `pg_trgm`） | 兼顧嚴格關聯約束與高度異質商品規格（燈飾/春聯/白板/獎盃）的彈性查詢需求。 |
-| 2 | 系統業務邊界 | **B2B 商品目錄 + 詢價／報價單流程**（不含線上金流） | 貼合駿英企業社以批發、學校與公家機關採購為主的真實交易流程。 |
-| 3 | 商品層級 | **兩層模型 `products` (SPU) + `product_variants` (SKU)** | 前台以商品頁展示，每個可詢價之規格組合擁有獨立貨號、價格、單位與規格屬性。 |
-| 4 | 跨期 EDM 關聯 | **統一主商品庫 + `catalog_editions` / `catalog_items`** | 避免跨期重複建檔，同時完整保留每期 EDM 頁碼、當期印刷編號、歷史價與裁切座標 `bbox_1000`。 |
-| 5 | 分類與標籤 | **樹狀 `categories` + 多對多 `product_categories` + `tags`** | 支援商品同時歸屬「節慶主題」與「商品品類」，並透過 `is_discount_eligible_default` 管理滿額折扣排除類別。 |
-| 6 | 定價與優惠 | **精簡定價模型** | SKU 僅保留 `list_price`、`sale_price`（`NULL` 表需詢價）、`unit`、`is_discount_eligible`；滿額累進折數與印字客製加價由應用層或報價單明細處理，避免過度設計。 |
-| 7 | 規格與媒體 | **混合規格（獨立長寬高 + `specs_json` + `specs_text`）+ 獨立 `product_media` 表** | 抽離 `length_cm` / `width_cm` / `height_cm` 並以 Generated Column `is_oversize_shipping` 自動判斷 > 150cm 材積；媒體表支援一商品多圖與 SKU 專屬圖。 |
-| 8 | 庫存與銷售限制 | **輕量狀態 `status` + 可空 `stock_qty` + 結構化旗標** | 未串接 ERP 前不強迫維護庫存流水，但以 `clearance`、`is_random_style`、`is_made_to_order` 精準表達 EDM 實務限制。 |
-| 9 | 客戶模型 | **支援免登入訪客詢價 + 選填 `customers` 主檔** | 降低初次 B2B 詢價門檻，同時支援回購企業／公家機關保存統編、發票抬頭與常用付款方式。 |
-| 10 | 詢價／報價生命週期 | **單一 `quotes` + `quote_items` 生命週期表** | 以 `status` 串接 `draft → submitted → quoted → accepted → expired/cancelled`，透過快照欄位確保歷史報價不受日後改價影響。 |
+| #   | 決策項目           | 最終決定                                                                          | 理由與取捨                                                                                                                                                   |
+| --- | ------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | 資料庫引擎         | **PostgreSQL 15+**（UUID 主鍵 + `JSONB` + `pg_trgm`）                             | 兼顧嚴格關聯約束與高度異質商品規格（燈飾/春聯/白板/獎盃）的彈性查詢需求。                                                                                    |
+| 2   | 系統業務邊界       | **B2B 商品目錄 + 詢價／報價單流程**（不含線上金流）                               | 貼合駿英企業社以批發、學校與公家機關採購為主的真實交易流程。                                                                                                 |
+| 3   | 商品層級           | **兩層模型 `products` (SPU) + `product_variants` (SKU)**                          | 前台以商品頁展示，每個可詢價之規格組合擁有獨立貨號、價格、單位與規格屬性。                                                                                   |
+| 4   | 跨期 EDM 關聯      | **統一主商品庫 + `catalog_editions` / `catalog_items`**                           | 避免跨期重複建檔，同時完整保留每期 EDM 頁碼、當期印刷編號、歷史價與裁切座標 `bbox_1000`。                                                                    |
+| 5   | 分類與標籤         | **樹狀 `categories` + 多對多 `product_categories` + `tags`**                      | 支援商品同時歸屬「節慶主題」與「商品品類」，並透過 `is_discount_eligible_default` 管理滿額折扣排除類別。                                                     |
+| 6   | 定價與優惠         | **精簡定價模型**                                                                  | SKU 僅保留 `list_price`、`sale_price`（`NULL` 表需詢價）、`unit`、`is_discount_eligible`；滿額累進折數與印字客製加價由應用層或報價單明細處理，避免過度設計。 |
+| 7   | 規格與媒體         | **混合規格（獨立長寬高 + `specs_json` + `specs_text`）+ 獨立 `product_media` 表** | 抽離 `length_cm` / `width_cm` / `height_cm` 並以 Generated Column `is_oversize_shipping` 自動判斷 > 150cm 材積；媒體表支援一商品多圖與 SKU 專屬圖。          |
+| 8   | 庫存與銷售限制     | **輕量狀態 `status` + 可空 `stock_qty` + 結構化旗標**                             | 未串接 ERP 前不強迫維護庫存流水，但以 `clearance`、`is_random_style`、`is_made_to_order` 精準表達 EDM 實務限制。                                             |
+| 9   | 客戶模型           | **支援免登入訪客詢價 + 選填 `customers` 主檔**                                    | 降低初次 B2B 詢價門檻，同時支援回購企業／公家機關保存統編、發票抬頭與常用付款方式。                                                                          |
+| 10  | 詢價／報價生命週期 | **單一 `quotes` + `quote_items` 生命週期表**                                      | 以 `status` 串接 `draft → submitted → quoted → accepted → expired/cancelled`，透過快照欄位確保歷史報價不受日後改價影響。                                     |

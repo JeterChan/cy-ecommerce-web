@@ -11,10 +11,7 @@ const MIME_BY_EXT: Record<string, string> = {
   ".pdf": "application/pdf",
 };
 
-export async function GET(
-  _request: Request,
-  context: { params: Promise<{ path: string[] }> },
-) {
+export async function GET(_request: Request, context: { params: Promise<{ path: string[] }> }) {
   const { path: segments } = await context.params;
   if (!segments || segments.length === 0) {
     return NextResponse.json({ error: "Missing media path" }, { status: 400 });
@@ -26,9 +23,7 @@ export async function GET(
     }
   }
 
-  const root = path.resolve(
-    process.env.MEDIA_LOCAL_ROOT ?? "/Users/jeterchan/Desktop/駿英EDM",
-  );
+  const root = path.resolve(process.env.MEDIA_LOCAL_ROOT ?? "/Users/jeterchan/Desktop/駿英EDM");
   const resolved = path.resolve(root, ...segments);
 
   if (!resolved.startsWith(root + path.sep)) {

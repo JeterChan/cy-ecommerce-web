@@ -37,9 +37,7 @@ export function QuoteDrawer() {
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [createdQuote, setCreatedQuote] = useState<CreatedQuoteResult | null>(
-    null,
-  );
+  const [createdQuote, setCreatedQuote] = useState<CreatedQuoteResult | null>(null);
   const [submittedEmail, setSubmittedEmail] = useState("");
 
   if (!isOpen) return null;
@@ -126,23 +124,21 @@ export function QuoteDrawer() {
       aria-modal="true"
       aria-label="詢價車"
     >
-      <div className="w-full max-w-lg bg-white h-full shadow-2xl flex flex-col">
+      <div className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
         {/* Drawer Header */}
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div>
             <h2 className="text-base font-bold text-slate-900">
               {step === "cart" && `詢價車（${items.length} 項規格）`}
               {step === "checkout" && "填寫詢價聯絡資料（免登入）"}
               {step === "success" && "詢價單已送出"}
             </h2>
-            <p className="text-xs text-slate-500">
-              滿 1 萬 96 折起，滿 12 萬享 8 折優惠
-            </p>
+            <p className="text-xs text-slate-500">滿 1 萬 96 折起，滿 12 萬享 8 折優惠</p>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center text-lg"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-lg text-slate-500 hover:bg-slate-100"
             aria-label="關閉詢價車"
           >
             ✕
@@ -152,10 +148,10 @@ export function QuoteDrawer() {
         {/* Step 1: Cart Items & Live Pricing */}
         {step === "cart" && (
           <>
-            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+            <div className="flex-1 space-y-4 overflow-y-auto p-5">
               {items.length === 0 ? (
-                <div className="text-center py-16 text-slate-500">
-                  <div className="text-base font-semibold text-slate-700 mb-1">
+                <div className="py-16 text-center text-slate-500">
+                  <div className="mb-1 text-base font-semibold text-slate-700">
                     詢價車目前是空的
                   </div>
                   <p className="text-xs">
@@ -166,10 +162,10 @@ export function QuoteDrawer() {
                 items.map((item) => (
                   <div
                     key={item.variantId}
-                    className="rounded-xl border border-slate-200 p-3.5 space-y-2.5"
+                    className="space-y-2.5 rounded-xl border border-slate-200 p-3.5"
                   >
                     <div className="flex gap-3">
-                      <div className="w-16 h-16 shrink-0 rounded-lg bg-slate-50 border border-slate-100 p-1 flex items-center justify-center">
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-slate-100 bg-slate-50 p-1">
                         {item.mediaUrl ? (
                           <img
                             src={item.mediaUrl}
@@ -181,29 +177,27 @@ export function QuoteDrawer() {
                         )}
                       </div>
 
-                      <div className="flex-1 min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <span className="font-mono text-[11px] bg-slate-900 text-white px-1.5 py-0.5 rounded">
+                            <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-white">
                               {item.skuCode}
                             </span>
                             <Link
                               href={`/products/${encodeURIComponent(item.productSlug)}`}
                               onClick={handleClose}
-                              className="block text-sm font-bold text-slate-900 hover:text-red-700 mt-1 line-clamp-1"
+                              className="mt-1 line-clamp-1 block text-sm font-bold text-slate-900 hover:text-red-700"
                             >
                               {item.productName}
                             </Link>
                             {item.variantName && (
-                              <div className="text-xs text-slate-500">
-                                {item.variantName}
-                              </div>
+                              <div className="text-xs text-slate-500">{item.variantName}</div>
                             )}
                           </div>
                           <button
                             type="button"
                             onClick={() => removeItem(item.variantId)}
-                            className="text-xs text-slate-400 hover:text-red-600 shrink-0"
+                            className="shrink-0 text-xs text-slate-400 hover:text-red-600"
                           >
                             刪除
                           </button>
@@ -212,21 +206,19 @@ export function QuoteDrawer() {
                         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                           <div className="text-xs">
                             {item.salePrice === null ? (
-                              <span className="font-bold text-amber-700">
-                                需詢價
-                              </span>
+                              <span className="font-bold text-amber-700">需詢價</span>
                             ) : (
                               <span className="font-bold text-red-700">
                                 ${item.salePrice.toLocaleString()} / {item.unit}
                               </span>
                             )}
                             {!item.isDiscountEligible && (
-                              <span className="ml-1.5 text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
+                              <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
                                 不計滿額折
                               </span>
                             )}
                             {item.isOversizeShipping && (
-                              <span className="ml-1.5 text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">
+                              <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800">
                                 超材
                               </span>
                             )}
@@ -235,11 +227,9 @@ export function QuoteDrawer() {
                           <div className="flex items-center gap-1">
                             <button
                               type="button"
-                              onClick={() =>
-                                updateQuantity(item.variantId, item.quantity - 1)
-                              }
+                              onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
                               disabled={item.quantity <= item.minOrderQty}
-                              className="w-7 h-7 rounded border border-slate-300 text-sm font-bold disabled:opacity-40 hover:bg-slate-50"
+                              className="h-7 w-7 rounded border border-slate-300 text-sm font-bold hover:bg-slate-50 disabled:opacity-40"
                               aria-label="減少數量"
                             >
                               −
@@ -251,19 +241,16 @@ export function QuoteDrawer() {
                               onChange={(e) =>
                                 updateQuantity(
                                   item.variantId,
-                                  Number.parseInt(e.target.value, 10) ||
-                                    item.minOrderQty,
+                                  Number.parseInt(e.target.value, 10) || item.minOrderQty,
                                 )
                               }
-                              className="w-14 h-7 text-center text-xs border border-slate-300 rounded"
+                              className="h-7 w-14 rounded border border-slate-300 text-center text-xs"
                               aria-label="數量"
                             />
                             <button
                               type="button"
-                              onClick={() =>
-                                updateQuantity(item.variantId, item.quantity + 1)
-                              }
-                              className="w-7 h-7 rounded border border-slate-300 text-sm font-bold hover:bg-slate-50"
+                              onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
+                              className="h-7 w-7 rounded border border-slate-300 text-sm font-bold hover:bg-slate-50"
                               aria-label="增加數量"
                             >
                               +
@@ -276,11 +263,9 @@ export function QuoteDrawer() {
                     <input
                       type="text"
                       value={item.customRequest}
-                      onChange={(e) =>
-                        updateCustomRequest(item.variantId, e.target.value)
-                      }
+                      onChange={(e) => updateCustomRequest(item.variantId, e.target.value)}
                       placeholder="單品備註／客製需求（如：電壓 110V、顏色、印字內容）"
-                      className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-red-600"
+                      className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-red-600 focus:outline-none"
                     />
                   </div>
                 ))
@@ -288,9 +273,9 @@ export function QuoteDrawer() {
             </div>
 
             {items.length > 0 && (
-              <div className="border-t border-slate-200 bg-slate-50 p-5 space-y-3">
+              <div className="space-y-3 border-t border-slate-200 bg-slate-50 p-5">
                 {totals.requiresManualConfirmation && (
-                  <div className="text-xs rounded-lg border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2">
+                  <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
                     <strong>提醒：</strong>
                     詢價車含
                     {totals.hasUnpricedItems ? "未標價商品（需詢價）" : ""}
@@ -325,15 +310,13 @@ export function QuoteDrawer() {
                     </span>
                   </div>
                   {totals.nextTier && (
-                    <div className="text-[11px] text-red-700 bg-red-50 rounded px-2.5 py-1.5">
+                    <div className="rounded bg-red-50 px-2.5 py-1.5 text-[11px] text-red-700">
                       適用折扣品項再加{" "}
-                      <strong>
-                        NT$ {totals.nextTier.amountNeeded.toLocaleString()}
-                      </strong>{" "}
+                      <strong>NT$ {totals.nextTier.amountNeeded.toLocaleString()}</strong>{" "}
                       即可升級享 <strong>{totals.nextTier.label}</strong>！
                     </div>
                   )}
-                  <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline text-sm">
+                  <div className="flex items-baseline justify-between border-t border-slate-200 pt-2 text-sm">
                     <span className="font-bold text-slate-900">預估總金額</span>
                     <span className="text-lg font-black text-red-700">
                       NT$ {totals.estimatedTotal.toLocaleString()}
@@ -347,7 +330,7 @@ export function QuoteDrawer() {
                     setErrorMsg(null);
                     setStep("checkout");
                   }}
-                  className="w-full py-2.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-bold shadow-xs"
+                  className="w-full rounded-xl bg-red-700 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-red-800"
                 >
                   填寫聯絡資料並送出詢價 →
                 </button>
@@ -358,18 +341,16 @@ export function QuoteDrawer() {
 
         {/* Step 2: Guest Checkout Form */}
         {step === "checkout" && (
-          <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
-            <div className="flex-1 overflow-y-auto p-5 space-y-3.5 text-sm">
+          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+            <div className="flex-1 space-y-3.5 overflow-y-auto p-5 text-sm">
               {errorMsg && (
-                <div className="text-xs rounded-lg border border-rose-300 bg-rose-50 text-rose-800 px-3 py-2">
+                <div className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800">
                   {errorMsg}
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  客戶類型
-                </label>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">客戶類型</label>
                 <div className="grid grid-cols-3 gap-2">
                   {(
                     [
@@ -384,8 +365,8 @@ export function QuoteDrawer() {
                       onClick={() => setCustomerType(val)}
                       className={
                         customerType === val
-                          ? "py-2 rounded-lg border-2 border-red-700 bg-red-50 text-red-700 text-xs font-bold"
-                          : "py-2 rounded-lg border border-slate-200 text-slate-600 text-xs hover:bg-slate-50"
+                          ? "rounded-lg border-2 border-red-700 bg-red-50 py-2 text-xs font-bold text-red-700"
+                          : "rounded-lg border border-slate-200 py-2 text-xs text-slate-600 hover:bg-slate-50"
                       }
                     >
                       {label}
@@ -394,9 +375,9 @@ export function QuoteDrawer() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
                     訂貨單位（公司／機關名稱）
                   </label>
                   <input
@@ -404,11 +385,11 @@ export function QuoteDrawer() {
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     placeholder="選填，例如：〇〇股份有限公司"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
                     收貨人／聯絡人 <span className="text-red-600">*</span>
                   </label>
                   <input
@@ -417,14 +398,14 @@ export function QuoteDrawer() {
                     value={contactName}
                     onChange={(e) => setContactName(e.target.value)}
                     placeholder="王小明"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
                     發票抬頭（選填）
                   </label>
                   <input
@@ -432,11 +413,11 @@ export function QuoteDrawer() {
                     value={invoiceTitle}
                     onChange={(e) => setInvoiceTitle(e.target.value)}
                     placeholder="若同訂貨單位可免填"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
                     統一編號（選填）
                   </label>
                   <input
@@ -444,14 +425,14 @@ export function QuoteDrawer() {
                     value={taxId}
                     onChange={(e) => setTaxId(e.target.value)}
                     placeholder="8 碼統編"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
                     手機號碼 <span className="text-red-600">*</span>
                     <span className="text-[10px] font-normal text-slate-500">（與市話擇一）</span>
                   </label>
@@ -460,11 +441,11 @@ export function QuoteDrawer() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="0912-345-678"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
                     市內電話 <span className="text-red-600">*</span>
                     <span className="text-[10px] font-normal text-slate-500">（與手機擇一）</span>
                   </label>
@@ -473,13 +454,13 @@ export function QuoteDrawer() {
                     value={landlinePhone}
                     onChange={(e) => setLandlinePhone(e.target.value)}
                     placeholder="04-7624868 #123"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
                   E-mail <span className="text-red-600">*</span>
                 </label>
                 <input
@@ -488,16 +469,16 @@ export function QuoteDrawer() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@company.com"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                 />
-                <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2.5 py-1 mt-1">
+                <p className="mt-1 rounded border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] text-amber-800">
                   系統會將詢價單與後續正式報價單寄送至此 E-mail 保存，免辦會員即可隨時追蹤。
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
                     傳真號碼（選填）
                   </label>
                   <input
@@ -505,11 +486,11 @@ export function QuoteDrawer() {
                     value={fax}
                     onChange={(e) => setFax(e.target.value)}
                     placeholder="04-7623685"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
                     LINE 顯示名稱（選填）
                   </label>
                   <input
@@ -517,13 +498,13 @@ export function QuoteDrawer() {
                     value={lineId}
                     onChange={(e) => setLineId(e.target.value)}
                     placeholder="方便對照 LINE 官方帳號對話"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
                   住址／收件地址 <span className="text-red-600">*</span>
                 </label>
                 <input
@@ -532,20 +513,18 @@ export function QuoteDrawer() {
                   value={shippingAddress}
                   onChange={(e) => setShippingAddress(e.target.value)}
                   placeholder="縣市／鄉鎮區／詳細地址（供估算運費與配送）"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
                   預計付款方式（選填）
                 </label>
                 <select
                   value={paymentMethod}
-                  onChange={(e) =>
-                    setPaymentMethod(e.target.value as PaymentMethod | "")
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+                  onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod | "")}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
                 >
                   <option value="">由業主報價後再確認</option>
                   <option value="bank_transfer">銀行匯款／ATM</option>
@@ -553,13 +532,13 @@ export function QuoteDrawer() {
                   <option value="postal_giro">郵政劃撥</option>
                   <option value="check">支票</option>
                 </select>
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="mt-1 text-[11px] text-slate-500">
                   可先選擇偏好的付款方式（報價完成後將直接沿用），或維持「由業主報價後再確認」；實際付款資訊將於報價確認後提供。
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
                   整體備註（交期、開立發票需求等）
                 </label>
                 <textarea
@@ -567,23 +546,23 @@ export function QuoteDrawer() {
                   value={buyerNotes}
                   onChange={(e) => setBuyerNotes(e.target.value)}
                   placeholder="例如：預計下週五前到貨、需含稅報價"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                 />
               </div>
             </div>
 
-            <div className="border-t border-slate-200 bg-slate-50 p-5 flex gap-2.5">
+            <div className="flex gap-2.5 border-t border-slate-200 bg-slate-50 p-5">
               <button
                 type="button"
                 onClick={() => setStep("cart")}
-                className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
                 ← 返回修改
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex-1 py-2.5 rounded-xl bg-red-700 hover:bg-red-800 disabled:opacity-50 text-white text-sm font-bold"
+                className="flex-1 rounded-xl bg-red-700 py-2.5 text-sm font-bold text-white hover:bg-red-800 disabled:opacity-50"
               >
                 {submitting ? "送出中…" : "送出詢價單"}
               </button>
@@ -593,19 +572,16 @@ export function QuoteDrawer() {
 
         {/* Step 3: Submission Success */}
         {step === "success" && createdQuote && (
-          <div className="flex-1 overflow-y-auto p-6 space-y-5">
-            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4">
-              <div className="text-sm font-bold text-emerald-800">
-                ✓ 詢價單已成功送出！
-              </div>
-              <p className="text-xs text-emerald-700 mt-1 leading-relaxed">
-                詢價單追蹤連結將寄送至{" "}
-                <strong className="font-mono">{submittedEmail}</strong>{" "}
+          <div className="flex-1 space-y-5 overflow-y-auto p-6">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+              <div className="text-sm font-bold text-emerald-800">✓ 詢價單已成功送出！</div>
+              <p className="mt-1 text-xs leading-relaxed text-emerald-700">
+                詢價單追蹤連結將寄送至 <strong className="font-mono">{submittedEmail}</strong>{" "}
                 保存。業主確認庫存、未標價品項與運費後，會寄發正式報價單通知。
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 p-4 space-y-2 text-sm">
+            <div className="space-y-2 rounded-xl border border-slate-200 p-4 text-sm">
               <div className="flex justify-between">
                 <span className="text-slate-500">詢價單號</span>
                 <span className="font-mono font-bold text-slate-900">
@@ -614,9 +590,7 @@ export function QuoteDrawer() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">詢價品項</span>
-                <span className="font-semibold text-slate-900">
-                  共 {createdQuote.itemCount} 項
-                </span>
+                <span className="font-semibold text-slate-900">共 {createdQuote.itemCount} 項</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">預估金額</span>
@@ -630,7 +604,7 @@ export function QuoteDrawer() {
               <Link
                 href={`/quotes/${createdQuote.shareToken}`}
                 onClick={handleClose}
-                className="block w-full text-center py-2.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-bold"
+                className="block w-full rounded-xl bg-red-700 py-2.5 text-center text-sm font-bold text-white hover:bg-red-800"
               >
                 檢視報價單／列印或另存 PDF
               </Link>

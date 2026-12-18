@@ -25,11 +25,9 @@ const USAGE = `用法：
 
 function readTerraformOutput(name) {
   try {
-    return execFileSync(
-      "terraform",
-      ["-chdir=infra/terraform", "output", "-raw", name],
-      { encoding: "utf8" },
-    ).trim();
+    return execFileSync("terraform", ["-chdir=infra/terraform", "output", "-raw", name], {
+      encoding: "utf8",
+    }).trim();
   } catch (err) {
     if (err?.code === "ENOENT") {
       throw new Error(
@@ -78,17 +76,14 @@ async function main() {
     }
   }
 
-  const { bucketName, s3Endpoint, publicBaseUrl, localRoot } =
-    resolveR2SyncConfig(env);
+  const { bucketName, s3Endpoint, publicBaseUrl, localRoot } = resolveR2SyncConfig(env);
 
   if (!fs.existsSync(localRoot)) {
     throw new Error(`找不到本機圖片目錄：${localRoot}`);
   }
 
   if (!env.AWS_ACCESS_KEY_ID || !env.AWS_SECRET_ACCESS_KEY) {
-    throw new Error(
-      "缺少 R2 S3 API 憑證（請設定 AWS_ACCESS_KEY_ID 與 AWS_SECRET_ACCESS_KEY）。",
-    );
+    throw new Error("缺少 R2 S3 API 憑證（請設定 AWS_ACCESS_KEY_ID 與 AWS_SECRET_ACCESS_KEY）。");
   }
 
   const awsArgs = [

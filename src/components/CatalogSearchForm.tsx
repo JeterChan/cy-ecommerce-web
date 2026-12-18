@@ -23,7 +23,7 @@ export function CatalogSearchForm({ initialQuery }: { initialQuery: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex-1 min-w-[220px] flex gap-2">
+    <form onSubmit={handleSubmit} className="flex min-w-[220px] flex-1 gap-2">
       <div className="relative flex-1">
         <input
           type="search"
@@ -31,18 +31,15 @@ export function CatalogSearchForm({ initialQuery }: { initialQuery: string }) {
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="輸入貨號（如 A-04、KM-0846、J-TFS）或商品名稱搜尋..."
-          className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-red-600 focus:outline-none bg-white"
+          className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm focus:ring-2 focus:ring-red-600 focus:outline-none"
         />
-        <span
-          aria-hidden="true"
-          className="absolute left-3 top-2.5 text-slate-400 text-sm"
-        >
+        <span aria-hidden="true" className="absolute top-2.5 left-3 text-sm text-slate-400">
           🔍
         </span>
       </div>
       <button
         type="submit"
-        className="px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white text-sm font-semibold shrink-0 cursor-pointer"
+        className="shrink-0 cursor-pointer rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800"
       >
         搜尋
       </button>

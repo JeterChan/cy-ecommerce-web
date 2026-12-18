@@ -145,9 +145,7 @@ describe("Product detail lookup (seam: getProductDetailBySlug)", () => {
     expect(detail?.categories.map((c) => c.slug)).toEqual(["god-of-wealth"]);
     expect(detail?.tags.map((t) => t.slug)).toEqual(["made-in-taiwan"]);
     expect(detail?.media).toHaveLength(1);
-    expect(detail?.media[0].url).toBe(
-      "/api/media/2026_春節/cropped_images/02_KM-0846.jpg",
-    );
+    expect(detail?.media[0].url).toBe("/api/media/2026_春節/cropped_images/02_KM-0846.jpg");
     expect(detail?.variants).toHaveLength(2);
     expect(detail?.variants[0]).toMatchObject({
       skuCode: "KM-0846",

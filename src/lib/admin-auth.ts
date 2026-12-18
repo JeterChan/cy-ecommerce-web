@@ -17,9 +17,7 @@ export interface StaffSession {
 
 function getSessionSecret(override?: string): string {
   return (
-    override ??
-    process.env.ADMIN_SESSION_SECRET ??
-    "cy-ecommerce-dev-session-secret-change-in-prod"
+    override ?? process.env.ADMIN_SESSION_SECRET ?? "cy-ecommerce-dev-session-secret-change-in-prod"
   );
 }
 
@@ -46,10 +44,7 @@ export function verifyPassword(password: string, storedHash: string): boolean {
 }
 
 function signPayload(encodedPayload: string, secret: string): string {
-  return crypto
-    .createHmac("sha256", secret)
-    .update(encodedPayload)
-    .digest("base64url");
+  return crypto.createHmac("sha256", secret).update(encodedPayload).digest("base64url");
 }
 
 export function createSessionToken(
@@ -64,9 +59,7 @@ export function createSessionToken(
     name: user.name,
     exp: nowSec + (options.ttlSeconds ?? DEFAULT_TTL_SECONDS),
   };
-  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString(
-    "base64url",
-  );
+  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   const sig = signPayload(encoded, secret);
   return `${encoded}.${sig}`;
 }
@@ -93,9 +86,7 @@ export function verifySessionToken(
   }
 
   try {
-    const parsed = JSON.parse(
-      Buffer.from(encoded, "base64url").toString("utf8"),
-    ) as StaffSession;
+    const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as StaffSession;
     const nowSec = Math.floor((options.nowMs ?? Date.now()) / 1000);
     if (!parsed.staffId || !parsed.email || typeof parsed.exp !== "number") {
       return null;
@@ -156,9 +147,7 @@ export async function authenticateStaff(
   const [staff] = await db
     .select()
     .from(staffUsers)
-    .where(
-      and(eq(staffUsers.email, normalizedEmail), eq(staffUsers.isActive, true)),
-    )
+    .where(and(eq(staffUsers.email, normalizedEmail), eq(staffUsers.isActive, true)))
     .limit(1);
 
   if (!staff) return null;
@@ -171,9 +160,7 @@ export async function authenticateStaff(
   };
 }
 
-export function getAdminSessionFromRequest(
-  request: NextRequest,
-): StaffSession | null {
+export function getAdminSessionFromRequest(request: NextRequest): StaffSession | null {
   const token = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
   return verifySessionToken(token);
 }
@@ -186,26 +173,18 @@ export async function getAdminSessionFromCookies(): Promise<StaffSession | null>
 
 export function requireAdminApiSession(
   request: NextRequest,
-):
-  | { ok: true; session: StaffSession }
-  | { ok: false; response: NextResponse } {
+): { ok: true; session: StaffSession } | { ok: false; response: NextResponse } {
   const session = getAdminSessionFromRequest(request);
   if (!session) {
     return {
       ok: false,
-      response: NextResponse.json(
-        { error: "未授權存取，請先登入業主後台" },
-        { status: 401 },
-      ),
+      response: NextResponse.json({ error: "未授權存取，請先登入業主後台" }, { status: 401 }),
     };
   }
   return { ok: true, session };
 }
 
-export function setAdminSessionCookie(
-  response: NextResponse,
-  token: string,
-): void {
+export function setAdminSessionCookie(response: NextResponse, token: string): void {
   response.cookies.set(ADMIN_SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",

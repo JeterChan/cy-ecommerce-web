@@ -48,10 +48,7 @@ const CUSTOMER_TYPE_LABELS: Record<PublicQuoteDetail["customerType"], string> = 
   government: "公家機關／學校",
 };
 
-const PAYMENT_METHOD_LABELS: Record<
-  NonNullable<PublicQuoteDetail["paymentMethod"]>,
-  string
-> = {
+const PAYMENT_METHOD_LABELS: Record<NonNullable<PublicQuoteDetail["paymentMethod"]>, string> = {
   cod: "貨到付款",
   postal_giro: "郵政劃撥",
   bank_transfer: "銀行匯款／ATM",
@@ -75,11 +72,7 @@ function formatDateTime(iso: string | null): string {
   }
 }
 
-export function PublicQuoteView({
-  initialQuote,
-}: {
-  initialQuote: PublicQuoteDetail;
-}) {
+export function PublicQuoteView({ initialQuote }: { initialQuote: PublicQuoteDetail }) {
   const [quote, setQuote] = useState<PublicQuoteDetail>(initialQuote);
   const [confirming, setConfirming] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -98,10 +91,9 @@ export function PublicQuoteView({
     setErrorMsg(null);
     setConfirming(true);
     try {
-      const res = await fetch(
-        `/api/quotes/${encodeURIComponent(quote.shareToken)}/confirm`,
-        { method: "POST" },
-      );
+      const res = await fetch(`/api/quotes/${encodeURIComponent(quote.shareToken)}/confirm`, {
+        method: "POST",
+      });
       const data = await res.json();
       if (!res.ok) {
         setErrorMsg(data.error || "確認報價單失敗，請稍後再試");
@@ -116,18 +108,15 @@ export function PublicQuoteView({
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 print:bg-white py-6 print:py-0 px-4 print:px-0">
+    <div className="min-h-screen bg-slate-100 px-4 py-6 print:bg-white print:px-0 print:py-0">
       {/* Screen-only Action Toolbar */}
-      <div className="no-print max-w-4xl mx-auto mb-4 flex flex-wrap items-center justify-between gap-3 bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-xs">
+      <div className="no-print mx-auto mb-4 flex max-w-4xl flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
         <div className="flex items-center gap-3">
-          <Link
-            href="/"
-            className="text-xs font-semibold text-slate-600 hover:text-red-700"
-          >
+          <Link href="/" className="text-xs font-semibold text-slate-600 hover:text-red-700">
             ← 返回商品目錄
           </Link>
           <span
-            className={`text-xs font-bold px-2.5 py-1 rounded-full border ${statusMeta.className}`}
+            className={`rounded-full border px-2.5 py-1 text-xs font-bold ${statusMeta.className}`}
           >
             {statusMeta.label}
           </span>
@@ -137,7 +126,7 @@ export function PublicQuoteView({
           <button
             type="button"
             onClick={() => window.print()}
-            className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold"
+            className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
           >
             列印／另存 PDF
           </button>
@@ -147,7 +136,7 @@ export function PublicQuoteView({
               type="button"
               disabled={confirming}
               onClick={handleConfirmQuote}
-              className="px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 disabled:opacity-50 text-white text-xs font-bold shadow-xs"
+              className="rounded-lg bg-red-700 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-red-800 disabled:opacity-50"
             >
               {confirming ? "確認中…" : "✓ 確認此報價單"}
             </button>
@@ -156,37 +145,37 @@ export function PublicQuoteView({
       </div>
 
       {/* Status & Error Banners (Screen only) */}
-      <div className="no-print max-w-4xl mx-auto mb-4 space-y-2">
+      <div className="no-print mx-auto mb-4 max-w-4xl space-y-2">
         {errorMsg && (
-          <div className="rounded-xl border border-rose-300 bg-rose-50 text-rose-800 px-4 py-3 text-xs font-semibold">
+          <div className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800">
             {errorMsg}
           </div>
         )}
         {quote.status === "quoted" && quote.isExpired && (
-          <div className="rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-4 py-3 text-xs font-semibold">
-            此報價單已超過有效期限（{quote.validUntil}），無法線上確認，請透過 LINE @066bmnnh 聯繫駿英企業社重新報價。
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900">
+            此報價單已超過有效期限（{quote.validUntil}），無法線上確認，請透過 LINE @066bmnnh
+            聯繫駿英企業社重新報價。
           </div>
         )}
         {quote.status === "accepted" && (
-          <div className="rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 px-4 py-3 text-xs font-semibold">
-            ✓ 您已於 {formatDateTime(quote.acceptedAt)} 確認此報價單，駿英企業社將盡速為您安排後續出貨或製作。
+          <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900">
+            ✓ 您已於 {formatDateTime(quote.acceptedAt)}{" "}
+            確認此報價單，駿英企業社將盡速為您安排後續出貨或製作。
           </div>
         )}
       </div>
 
       {/* Formal A4 Printable Quote Sheet */}
-      <article className="max-w-4xl mx-auto bg-white rounded-2xl print:rounded-none border border-slate-200 print:border-0 shadow-sm print:shadow-none p-6 sm:p-10 print:p-0">
+      <article className="mx-auto max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10 print:rounded-none print:border-0 print:p-0 print:shadow-none">
         {/* Letterhead */}
-        <header className="flex flex-wrap justify-between items-start gap-4 pb-5 border-b-2 border-slate-900">
+        <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-900 pb-5">
           <div>
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-red-700 text-white font-black text-lg flex items-center justify-center shrink-0">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-700 text-lg font-black text-white">
                 駿
               </div>
               <div className="space-y-0.5">
-                <h1 className="text-xl font-black text-slate-900 tracking-wide">
-                  {documentTitle}
-                </h1>
+                <h1 className="text-xl font-black tracking-wide text-slate-900">{documentTitle}</h1>
                 <p className="text-xs text-slate-600">
                   TEL：{COMPANY_INFO.phones.join("、")}｜FAX：{COMPANY_INFO.fax}
                 </p>
@@ -197,10 +186,10 @@ export function PublicQuoteView({
             </div>
           </div>
 
-          <div className="text-right text-xs space-y-1">
+          <div className="space-y-1 text-right text-xs">
             <div>
               <span className="text-slate-500">單號：</span>
-              <span className="font-mono font-bold text-slate-900 text-sm">
+              <span className="font-mono text-sm font-bold text-slate-900">
                 {quote.quoteNumber}
               </span>
             </div>
@@ -222,66 +211,58 @@ export function PublicQuoteView({
         </header>
 
         {/* Customer Info aligned with physical 駿英企業社訂購單 */}
-        <section className="py-5 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1.5 text-xs">
+        <section className="grid grid-cols-1 gap-x-8 gap-y-1.5 border-b border-slate-200 py-5 text-xs sm:grid-cols-2">
           <div className="space-y-1.5">
             <div>
-              <span className="text-slate-500 inline-block w-24">訂貨單位</span>
-              <span className="font-semibold text-slate-900">
-                {quote.companyName || "—"}
-              </span>
+              <span className="inline-block w-24 text-slate-500">訂貨單位</span>
+              <span className="font-semibold text-slate-900">{quote.companyName || "—"}</span>
               <span className="ml-2 text-[11px] text-slate-500">
                 （{CUSTOMER_TYPE_LABELS[quote.customerType]}）
               </span>
             </div>
             <div>
-              <span className="text-slate-500 inline-block w-24">抬頭</span>
+              <span className="inline-block w-24 text-slate-500">抬頭</span>
               <span className="text-slate-900">
                 {quote.invoiceTitle || quote.companyName || "—"}
               </span>
             </div>
             <div>
-              <span className="text-slate-500 inline-block w-24">統編</span>
-              <span className="font-mono text-slate-900">
-                {quote.taxId || "—"}
-              </span>
+              <span className="inline-block w-24 text-slate-500">統編</span>
+              <span className="font-mono text-slate-900">{quote.taxId || "—"}</span>
             </div>
             <div>
-              <span className="text-slate-500 inline-block w-24">收貨人</span>
-              <span className="font-semibold text-slate-900">
-                {quote.contactName}
-              </span>
+              <span className="inline-block w-24 text-slate-500">收貨人</span>
+              <span className="font-semibold text-slate-900">{quote.contactName}</span>
             </div>
             <div>
-              <span className="text-slate-500 inline-block w-24">住址</span>
-              <span className="text-slate-900">
-                {quote.shippingAddress || "—"}
-              </span>
+              <span className="inline-block w-24 text-slate-500">住址</span>
+              <span className="text-slate-900">{quote.shippingAddress || "—"}</span>
             </div>
           </div>
 
           <div className="space-y-1.5">
             <div>
-              <span className="text-slate-500 inline-block w-24">手機號碼</span>
+              <span className="inline-block w-24 text-slate-500">手機號碼</span>
               <span className="text-slate-900">{quote.phone || "—"}</span>
             </div>
             <div>
-              <span className="text-slate-500 inline-block w-24">市內電話</span>
+              <span className="inline-block w-24 text-slate-500">市內電話</span>
               <span className="text-slate-900">{quote.landlinePhone || "—"}</span>
             </div>
             <div>
-              <span className="text-slate-500 inline-block w-24">傳真</span>
+              <span className="inline-block w-24 text-slate-500">傳真</span>
               <span className="text-slate-900">{quote.fax || "—"}</span>
             </div>
             <div>
-              <span className="text-slate-500 inline-block w-24">E-mail</span>
+              <span className="inline-block w-24 text-slate-500">E-mail</span>
               <span className="text-slate-900">{quote.email || "—"}</span>
             </div>
             <div>
-              <span className="text-slate-500 inline-block w-24">LINE 顯示名稱</span>
+              <span className="inline-block w-24 text-slate-500">LINE 顯示名稱</span>
               <span className="text-slate-900">{quote.lineId || "—"}</span>
             </div>
             <div>
-              <span className="text-slate-500 inline-block w-24">付款方式</span>
+              <span className="inline-block w-24 text-slate-500">付款方式</span>
               <span className="text-slate-900">
                 {quote.paymentMethod
                   ? PAYMENT_METHOD_LABELS[quote.paymentMethod]
@@ -292,18 +273,18 @@ export function PublicQuoteView({
         </section>
 
         {/* Line Items Table aligned with 8 columns of 駿英企業社訂購單 */}
-        <section className="py-5 overflow-x-auto">
-          <table className="w-full text-xs border-collapse">
+        <section className="overflow-x-auto py-5">
+          <table className="w-full border-collapse text-xs">
             <thead>
-              <tr className="border-y-2 border-slate-400 bg-slate-50 print:bg-slate-100 text-slate-700 text-left">
-                <th className="py-2 px-2 w-12 text-center">項次</th>
-                <th className="py-2 px-2 w-24">編號</th>
-                <th className="py-2 px-2">品名</th>
-                <th className="py-2 px-2 w-28">規格</th>
-                <th className="py-2 px-2 text-right w-16">數量</th>
-                <th className="py-2 px-2 text-right w-20">單價</th>
-                <th className="py-2 px-2 text-right w-24">金額</th>
-                <th className="py-2 px-2 w-36">備註</th>
+              <tr className="border-y-2 border-slate-400 bg-slate-50 text-left text-slate-700 print:bg-slate-100">
+                <th className="w-12 px-2 py-2 text-center">項次</th>
+                <th className="w-24 px-2 py-2">編號</th>
+                <th className="px-2 py-2">品名</th>
+                <th className="w-28 px-2 py-2">規格</th>
+                <th className="w-16 px-2 py-2 text-right">數量</th>
+                <th className="w-20 px-2 py-2 text-right">單價</th>
+                <th className="w-24 px-2 py-2 text-right">金額</th>
+                <th className="w-36 px-2 py-2">備註</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -321,36 +302,36 @@ export function PublicQuoteView({
 
                 return (
                   <tr key={item.id}>
-                    <td className="py-2.5 px-2 text-center text-slate-500 align-top">
+                    <td className="px-2 py-2.5 text-center align-top text-slate-500">
                       {index + 1}
                     </td>
-                    <td className="py-2.5 px-2 font-mono text-slate-800 align-top whitespace-nowrap">
+                    <td className="px-2 py-2.5 align-top font-mono whitespace-nowrap text-slate-800">
                       {item.skuCodeSnapshot}
                     </td>
-                    <td className="py-2.5 px-2 font-semibold text-slate-900 align-top">
+                    <td className="px-2 py-2.5 align-top font-semibold text-slate-900">
                       {item.productNameSnapshot}
                     </td>
-                    <td className="py-2.5 px-2 text-slate-700 align-top">
+                    <td className="px-2 py-2.5 align-top text-slate-700">
                       {item.variantNameSnapshot || "標準款"}
                     </td>
-                    <td className="py-2.5 px-2 text-right align-top whitespace-nowrap">
+                    <td className="px-2 py-2.5 text-right align-top whitespace-nowrap">
                       {item.quantity} {item.unitSnapshot}
                     </td>
-                    <td className="py-2.5 px-2 text-right align-top whitespace-nowrap">
+                    <td className="px-2 py-2.5 text-right align-top whitespace-nowrap">
                       {item.unitPrice === null ? (
-                        <span className="text-amber-700 font-semibold">待補價</span>
+                        <span className="font-semibold text-amber-700">待補價</span>
                       ) : (
                         `NT$ ${item.unitPrice.toLocaleString()}`
                       )}
                     </td>
-                    <td className="py-2.5 px-2 text-right font-semibold text-slate-900 align-top whitespace-nowrap">
+                    <td className="px-2 py-2.5 text-right align-top font-semibold whitespace-nowrap text-slate-900">
                       {item.lineTotal === null ? (
                         <span className="text-amber-700">待補價</span>
                       ) : (
                         `NT$ ${item.lineTotal.toLocaleString()}`
                       )}
                     </td>
-                    <td className="py-2.5 px-2 text-slate-600 align-top whitespace-pre-line">
+                    <td className="px-2 py-2.5 align-top whitespace-pre-line text-slate-600">
                       {remarkParts.length > 0 ? remarkParts.join("；") : "—"}
                     </td>
                   </tr>
@@ -361,33 +342,31 @@ export function PublicQuoteView({
         </section>
 
         {/* Totals Summary */}
-        <section className="print-avoid-break pt-4 border-t-2 border-slate-300 flex flex-col sm:flex-row justify-between gap-6">
-          <div className="flex-1 text-xs space-y-2 text-slate-600">
+        <section className="print-avoid-break flex flex-col justify-between gap-6 border-t-2 border-slate-300 pt-4 sm:flex-row">
+          <div className="flex-1 space-y-2 text-xs text-slate-600">
             {quote.buyerNotes && (
               <div>
-                <div className="font-bold text-slate-800 mb-0.5">客戶備註</div>
-                <p className="whitespace-pre-line bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                <div className="mb-0.5 font-bold text-slate-800">客戶備註</div>
+                <p className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 whitespace-pre-line">
                   {quote.buyerNotes}
                 </p>
               </div>
             )}
-            <div className="text-[11px] text-slate-500 space-y-0.5">
+            <div className="space-y-0.5 text-[11px] text-slate-500">
               <p>※ 本報價單經雙方確認後方安排備貨、訂製與出貨。</p>
               <p>※ 超材大件商品（長+寬+高 &gt; 150cm）運費依實際配送地區計價。</p>
               {quote.acceptedAt && (
-                <p className="text-emerald-700 font-semibold">
+                <p className="font-semibold text-emerald-700">
                   ※ 客戶確認時間：{formatDateTime(quote.acceptedAt)}
                 </p>
               )}
             </div>
           </div>
 
-          <div className="w-full sm:w-72 text-xs space-y-1.5">
+          <div className="w-full space-y-1.5 text-xs sm:w-72">
             <div className="flex justify-between">
               <span className="text-slate-500">適用滿額折扣小計</span>
-              <span className="font-semibold">
-                NT$ {quote.subtotalEligible.toLocaleString()}
-              </span>
+              <span className="font-semibold">NT$ {quote.subtotalEligible.toLocaleString()}</span>
             </div>
             {quote.subtotalIneligible > 0 && (
               <div className="flex justify-between">
@@ -405,19 +384,15 @@ export function PublicQuoteView({
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500">運費</span>
-              <span className="font-semibold">
-                NT$ {quote.shippingFee.toLocaleString()}
-              </span>
+              <span className="font-semibold">NT$ {quote.shippingFee.toLocaleString()}</span>
             </div>
             {quote.extraFee > 0 && (
               <div className="flex justify-between">
                 <span className="text-slate-500">額外／客製費用</span>
-                <span className="font-semibold">
-                  NT$ {quote.extraFee.toLocaleString()}
-                </span>
+                <span className="font-semibold">NT$ {quote.extraFee.toLocaleString()}</span>
               </div>
             )}
-            <div className="pt-2 border-t border-slate-300 flex justify-between items-baseline text-sm">
+            <div className="flex items-baseline justify-between border-t border-slate-300 pt-2 text-sm">
               <span className="font-bold text-slate-900">合計</span>
               <span className="text-xl font-black text-red-700">
                 NT$ {quote.totalAmount.toLocaleString()}
@@ -427,7 +402,7 @@ export function PublicQuoteView({
         </section>
 
         {/* Print-only Signature Area */}
-        <footer className="hidden print:grid grid-cols-2 gap-12 mt-12 pt-6 border-t border-slate-300 text-xs text-slate-600">
+        <footer className="mt-12 hidden grid-cols-2 gap-12 border-t border-slate-300 pt-6 text-xs text-slate-600 print:grid">
           <div>
             <div className="mb-10">駿英企業社 經辦／公司章：</div>
             <div className="border-b border-slate-400" />
@@ -440,7 +415,7 @@ export function PublicQuoteView({
       </article>
 
       {/* Screen-only LINE Official Account Card */}
-      <div className="no-print max-w-4xl mx-auto mt-5">
+      <div className="no-print mx-auto mt-5 max-w-4xl">
         <LineOfficialCard />
       </div>
     </div>

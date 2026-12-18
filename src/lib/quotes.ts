@@ -60,13 +60,7 @@ export class QuoteStateError extends Error {
   }
 }
 
-export type QuoteStatus =
-  | "draft"
-  | "submitted"
-  | "quoted"
-  | "accepted"
-  | "expired"
-  | "cancelled";
+export type QuoteStatus = "draft" | "submitted" | "quoted" | "accepted" | "expired" | "cancelled";
 
 export interface PublicQuoteItem {
   id: string;
@@ -119,11 +113,7 @@ export interface PublicQuoteDetail {
   items: PublicQuoteItem[];
 }
 
-const VALID_CUSTOMER_TYPES = new Set<CustomerType>([
-  "individual",
-  "company",
-  "government",
-]);
+const VALID_CUSTOMER_TYPES = new Set<CustomerType>(["individual", "company", "government"]);
 const VALID_PAYMENT_METHODS = new Set<PaymentMethod>([
   "cod",
   "postal_giro",
@@ -179,10 +169,7 @@ export async function createSubmittedQuote(
     throw new QuoteValidationError("請填寫住址／收件地址（供估算運費與配送）");
   }
 
-  if (
-    input.paymentMethod &&
-    !VALID_PAYMENT_METHODS.has(input.paymentMethod)
-  ) {
+  if (input.paymentMethod && !VALID_PAYMENT_METHODS.has(input.paymentMethod)) {
     throw new QuoteValidationError("付款方式無效");
   }
 
@@ -191,9 +178,7 @@ export async function createSubmittedQuote(
   }
 
   // Deduplicate variantIds for DB lookup while preserving submitted item order
-  const variantIds = Array.from(
-    new Set(input.items.map((item) => item.variantId).filter(Boolean)),
-  );
+  const variantIds = Array.from(new Set(input.items.map((item) => item.variantId).filter(Boolean)));
   if (variantIds.length === 0) {
     throw new QuoteValidationError("詢價商品資料無效");
   }
@@ -213,9 +198,7 @@ export async function createSubmittedQuote(
     })
     .from(productVariants)
     .innerJoin(products, eq(products.id, productVariants.productId))
-    .where(
-      and(inArray(productVariants.id, variantIds), eq(products.isActive, true)),
-    );
+    .where(and(inArray(productVariants.id, variantIds), eq(products.isActive, true)));
 
   const variantMap = new Map(variantRows.map((row) => [row.variantId, row]));
 
@@ -225,9 +208,7 @@ export async function createSubmittedQuote(
       throw new QuoteValidationError(`找不到對應的商品規格（${item.variantId}）`);
     }
     if (dbVariant.status === "discontinued") {
-      throw new QuoteValidationError(
-        `商品 ${dbVariant.skuCode} 已停產，無法加入詢價單`,
-      );
+      throw new QuoteValidationError(`商品 ${dbVariant.skuCode} 已停產，無法加入詢價單`);
     }
 
     const quantity = Math.floor(Number(item.quantity));
@@ -304,8 +285,7 @@ export async function createSubmittedQuote(
         unitSnapshot: item.dbVariant.unit,
         isDiscountEligibleSnapshot: item.dbVariant.isDiscountEligible,
         quantity: item.quantity,
-        unitPrice:
-          item.unitPrice !== null ? item.unitPrice.toFixed(2) : null,
+        unitPrice: item.unitPrice !== null ? item.unitPrice.toFixed(2) : null,
         addonFee: "0.00",
         customRequest: item.customRequest,
         sortOrder: item.sortOrder,
@@ -465,15 +445,11 @@ export async function confirmQuoteByShareToken(
   }
 
   if (current.status !== "quoted") {
-    throw new QuoteStateError(
-      "此報價單目前尚未完成正式報價或已取消，無法進行確認",
-    );
+    throw new QuoteStateError("此報價單目前尚未完成正式報價或已取消，無法進行確認");
   }
 
   if (current.isExpired) {
-    throw new QuoteStateError(
-      "此報價單已超過有效期限，請聯繫駿英企業社重新報價",
-    );
+    throw new QuoteStateError("此報價單已超過有效期限，請聯繫駿英企業社重新報價");
   }
 
   const updated = await db
@@ -539,11 +515,9 @@ export async function lookupQuoteShareToken(
   const normalizedPhone = normalizePhoneForCompare(contact);
 
   const emailMatched =
-    quote.email.trim().length > 0 &&
-    quote.email.trim().toLowerCase() === normalizedEmail;
+    quote.email.trim().length > 0 && quote.email.trim().toLowerCase() === normalizedEmail;
   const mobileMatched =
-    quote.phone.trim().length > 0 &&
-    normalizePhoneForCompare(quote.phone) === normalizedPhone;
+    quote.phone.trim().length > 0 && normalizePhoneForCompare(quote.phone) === normalizedPhone;
   const landlineMatched =
     quote.landlinePhone.trim().length > 0 &&
     normalizePhoneForCompare(quote.landlinePhone) === normalizedPhone;

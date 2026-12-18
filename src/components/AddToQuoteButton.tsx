@@ -1,10 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  useQuoteCart,
-  type AddableQuoteItem,
-} from "@/components/QuoteCartProvider";
+import { useQuoteCart, type AddableQuoteItem } from "@/components/QuoteCartProvider";
 
 interface AddToQuoteButtonProps {
   item: AddableQuoteItem;
@@ -34,7 +31,7 @@ export function AddToQuoteButton({
         type="button"
         disabled={disabled}
         onClick={handleAdd}
-        className="w-full mt-2 py-1.5 rounded-lg border border-red-700 text-red-700 hover:bg-red-700 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold transition"
+        className="mt-2 w-full rounded-lg border border-red-700 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
       >
         {disabled ? "已停產" : justAdded ? "✓ 已加入詢價車" : "+ 加入詢價"}
       </button>
@@ -47,7 +44,7 @@ export function AddToQuoteButton({
         type="button"
         disabled={disabled}
         onClick={handleAdd}
-        className="px-5 py-2.5 rounded-lg bg-red-700 hover:bg-red-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-bold shadow-xs"
+        className="rounded-lg bg-red-700 px-5 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {disabled ? "此規格已停產" : justAdded ? "✓ 已加入詢價車" : "+ 加入詢價車"}
       </button>
@@ -55,7 +52,7 @@ export function AddToQuoteButton({
         <button
           type="button"
           onClick={openDrawer}
-          className="px-3.5 py-2.5 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs font-bold hover:bg-red-100"
+          className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-bold text-red-700 hover:bg-red-100"
         >
           立即查看詢價車 →
         </button>

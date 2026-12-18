@@ -14,10 +14,7 @@ export async function GET(request: NextRequest) {
   const page = Number.parseInt(sp.get("page") ?? "1", 10);
   const pageSize = Number.parseInt(sp.get("pageSize") ?? "25", 10);
   const activeParam = sp.get("active");
-  const active =
-    activeParam === "active" || activeParam === "inactive"
-      ? activeParam
-      : "all";
+  const active = activeParam === "active" || activeParam === "inactive" ? activeParam : "all";
 
   const db = getDb();
   const result = await listAdminProducts(db, {

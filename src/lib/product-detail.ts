@@ -69,8 +69,7 @@ export async function getProductDetailBySlug(
   slug: string,
   options: { mediaBaseUrl?: string } = {},
 ): Promise<ProductDetail | null> {
-  const mediaBaseUrl =
-    options.mediaBaseUrl ?? process.env.MEDIA_BASE_URL ?? "/api/media";
+  const mediaBaseUrl = options.mediaBaseUrl ?? process.env.MEDIA_BASE_URL ?? "/api/media";
 
   const [prod] = await db
     .select({

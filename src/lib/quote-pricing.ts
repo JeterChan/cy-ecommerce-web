@@ -66,16 +66,14 @@ export function calculateQuoteTotals(
     }
   }
 
-  const matchedTier =
-    DISCOUNT_TIERS.find((tier) => subtotalEligible >= tier.min) ?? null;
+  const matchedTier = DISCOUNT_TIERS.find((tier) => subtotalEligible >= tier.min) ?? null;
 
   const discountRate = matchedTier ? matchedTier.rate : 1;
   const discountLabel = matchedTier ? matchedTier.label : null;
   const discountAmount = Math.round(subtotalEligible * (1 - discountRate));
 
   const ascendingTiers = [...DISCOUNT_TIERS].reverse();
-  const nextTierDef =
-    ascendingTiers.find((tier) => tier.min > subtotalEligible) ?? null;
+  const nextTierDef = ascendingTiers.find((tier) => tier.min > subtotalEligible) ?? null;
   const nextTier: NextDiscountTier | null = nextTierDef
     ? {
         min: nextTierDef.min,

@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC",
-    "Microsoft JhengHei", sans-serif;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei",
+    sans-serif;
 }
 
 @media print {

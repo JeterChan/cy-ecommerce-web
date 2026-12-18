@@ -1,16 +1,4 @@
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  ilike,
-  inArray,
-  isNull,
-  or,
-  sql,
-  type SQL,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { AppDb } from "@/db";
 import {
   catalogEditions,
@@ -93,11 +81,7 @@ export interface CatalogFiltersData {
   tags: CatalogTagOption[];
 }
 
-export function resolveMediaUrl(
-  localPath: string,
-  fallbackUrl: string,
-  baseUrl: string,
-): string {
+export function resolveMediaUrl(localPath: string, fallbackUrl: string, baseUrl: string): string {
   const cleanBase = baseUrl.replace(/\/+$/, "");
   if (localPath) {
     const cleanRel = localPath.replace(/^\/+/, "");
@@ -112,8 +96,7 @@ export async function listCatalogProducts(
 ): Promise<CatalogListResult> {
   const pageSize = Math.max(1, Math.min(100, params.pageSize ?? 20));
   const requestedPage = Math.max(1, params.page ?? 1);
-  const mediaBaseUrl =
-    params.mediaBaseUrl ?? process.env.MEDIA_BASE_URL ?? "/api/media";
+  const mediaBaseUrl = params.mediaBaseUrl ?? process.env.MEDIA_BASE_URL ?? "/api/media";
 
   const conditions: SQL[] = [eq(products.isActive, true)];
 
@@ -256,16 +239,10 @@ export async function listCatalogProducts(
     .innerJoin(catalogEditions, eq(catalogEditions.id, catalogItems.editionId))
     .where(inArray(catalogItems.variantId, variantIds));
 
-  const editionMap = new Map<
-    string,
-    { editionTitle: string; pageNumber: number | null }
-  >();
+  const editionMap = new Map<string, { editionTitle: string; pageNumber: number | null }>();
   for (const er of editionRows) {
     // Prefer matching selected edition if provided
-    if (
-      !editionMap.has(er.variantId) ||
-      (params.edition && er.editionCode === params.edition)
-    ) {
+    if (!editionMap.has(er.variantId) || (params.edition && er.editionCode === params.edition)) {
       editionMap.set(er.variantId, {
         editionTitle: er.editionTitle,
         pageNumber: er.pageNumber,
@@ -293,9 +270,7 @@ export async function listCatalogProducts(
       isMadeToOrder: r.isMadeToOrder,
       isDiscountEligible: r.isDiscountEligible,
       isOversizeShipping: Boolean(r.isOversizeShipping),
-      mediaUrl: media
-        ? resolveMediaUrl(media.localPath, media.url, mediaBaseUrl)
-        : "",
+      mediaUrl: media ? resolveMediaUrl(media.localPath, media.url, mediaBaseUrl) : "",
       mediaAlt: media?.altText || r.name,
       editionTitle: ed?.editionTitle ?? null,
       pageNumber: ed?.pageNumber ?? null,

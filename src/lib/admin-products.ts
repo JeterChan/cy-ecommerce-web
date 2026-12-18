@@ -1,17 +1,8 @@
 import { and, asc, count, eq, ilike, inArray, or, type SQL } from "drizzle-orm";
 import type { AppDb } from "@/db";
-import {
-  catalogEditions,
-  catalogItems,
-  products,
-  productVariants,
-} from "@/db/schema";
+import { catalogEditions, catalogItems, products, productVariants } from "@/db/schema";
 
-export type VariantStatus =
-  | "active"
-  | "out_of_stock"
-  | "clearance"
-  | "discontinued";
+export type VariantStatus = "active" | "out_of_stock" | "clearance" | "discontinued";
 
 export interface AdminProductRow {
   productId: string;
@@ -119,10 +110,7 @@ export async function listAdminProducts(
     const edSub = db
       .select({ variantId: catalogItems.variantId })
       .from(catalogItems)
-      .innerJoin(
-        catalogEditions,
-        eq(catalogEditions.id, catalogItems.editionId),
-      )
+      .innerJoin(catalogEditions, eq(catalogEditions.id, catalogItems.editionId))
       .where(eq(catalogEditions.code, params.edition));
     conditions.push(inArray(productVariants.id, edSub));
   }
@@ -181,10 +169,7 @@ export async function listAdminProducts(
         editionTitle: catalogEditions.title,
       })
       .from(catalogItems)
-      .innerJoin(
-        catalogEditions,
-        eq(catalogEditions.id, catalogItems.editionId),
-      )
+      .innerJoin(catalogEditions, eq(catalogEditions.id, catalogItems.editionId))
       .where(inArray(catalogItems.variantId, variantIds));
 
     for (const row of ciRows) {

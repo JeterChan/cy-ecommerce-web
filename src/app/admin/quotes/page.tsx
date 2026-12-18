@@ -43,9 +43,7 @@ function formatDate(iso: string | null): string {
   }).format(new Date(iso));
 }
 
-export default async function AdminQuotesPage({
-  searchParams,
-}: AdminQuotesPageProps) {
+export default async function AdminQuotesPage({ searchParams }: AdminQuotesPageProps) {
   const session = await getAdminSessionFromCookies();
   if (!session) {
     redirect("/admin/login");
@@ -77,32 +75,30 @@ export default async function AdminQuotesPage({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="flex min-h-screen flex-col bg-slate-50">
       <AdminHeader staffName={session.name} />
 
-      <main className="max-w-7xl w-full mx-auto px-4 py-6 space-y-5 flex-1">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-xl font-bold text-slate-900">報價單管理</h1>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="mt-0.5 text-xs text-slate-500">
               處理客戶詢價、補填未標價單價與運費、送出正式報價並追蹤確認狀態
             </p>
           </div>
 
           <form action="/admin/quotes" method="GET" className="flex gap-2">
-            {status !== "all" && (
-              <input type="hidden" name="status" value={status} />
-            )}
+            {status !== "all" && <input type="hidden" name="status" value={status} />}
             <input
               type="search"
               name="q"
               defaultValue={q}
               placeholder="搜尋單號、公司、聯絡人、電話…"
-              className="w-64 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-red-600"
+              className="w-64 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:ring-2 focus:ring-red-600 focus:outline-none"
             />
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold"
+              className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800"
             >
               搜尋
             </button>
@@ -120,8 +116,8 @@ export default async function AdminQuotesPage({
                 href={buildUrl({ status: tab.key, page: 1 })}
                 className={
                   active
-                    ? "px-3.5 py-1.5 rounded-lg bg-red-700 text-white text-xs font-bold"
-                    : "px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-medium"
+                    ? "rounded-lg bg-red-700 px-3.5 py-1.5 text-xs font-bold text-white"
+                    : "rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                 }
               >
                 {tab.label} ({cnt})
@@ -131,23 +127,23 @@ export default async function AdminQuotesPage({
         </div>
 
         {/* Quotes Table */}
-        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           {data.items.length === 0 ? (
             <div className="p-12 text-center text-sm text-slate-500">
               目前沒有符合條件的報價單。
             </div>
           ) : (
-            <table className="w-full text-xs text-left border-collapse">
+            <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                  <th className="py-3 px-4">單號</th>
-                  <th className="py-3 px-4">狀態</th>
-                  <th className="py-3 px-4">客戶／聯絡人</th>
-                  <th className="py-3 px-4">電話／LINE</th>
-                  <th className="py-3 px-4 text-right">報價總額</th>
-                  <th className="py-3 px-4">效期</th>
-                  <th className="py-3 px-4">送出時間</th>
-                  <th className="py-3 px-4 text-right">操作</th>
+                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                  <th className="px-4 py-3">單號</th>
+                  <th className="px-4 py-3">狀態</th>
+                  <th className="px-4 py-3">客戶／聯絡人</th>
+                  <th className="px-4 py-3">電話／LINE</th>
+                  <th className="px-4 py-3 text-right">報價總額</th>
+                  <th className="px-4 py-3">效期</th>
+                  <th className="px-4 py-3">送出時間</th>
+                  <th className="px-4 py-3 text-right">操作</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -155,17 +151,17 @@ export default async function AdminQuotesPage({
                   const badge = STATUS_BADGE[item.status];
                   return (
                     <tr key={item.id} className="hover:bg-slate-50">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
+                      <td className="px-4 py-3 font-mono font-bold whitespace-nowrap text-slate-900">
                         {item.quoteNumber}
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <span
-                          className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${badge.className}`}
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${badge.className}`}
                         >
                           {badge.label}
                         </span>
                       </td>
-                      <td className="py-3 px-4">
+                      <td className="px-4 py-3">
                         <div className="font-semibold text-slate-900">
                           {item.companyName || item.contactName}
                         </div>
@@ -173,34 +169,32 @@ export default async function AdminQuotesPage({
                           <div className="text-slate-500">{item.contactName}</div>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-slate-600">
+                      <td className="px-4 py-3 text-slate-600">
                         <div>{item.phone || "—"}</div>
                         {item.lineId && (
-                          <div className="text-[11px] text-emerald-700">
-                            LINE: {item.lineId}
-                          </div>
+                          <div className="text-[11px] text-emerald-700">LINE: {item.lineId}</div>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right font-bold text-red-700 whitespace-nowrap">
+                      <td className="px-4 py-3 text-right font-bold whitespace-nowrap text-red-700">
                         NT$ {item.totalAmount.toLocaleString()}
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap text-slate-600">
+                      <td className="px-4 py-3 whitespace-nowrap text-slate-600">
                         {item.validUntil || "—"}
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap text-slate-500">
+                      <td className="px-4 py-3 whitespace-nowrap text-slate-500">
                         {formatDate(item.submittedAt ?? item.createdAt)}
                       </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap space-x-2">
+                      <td className="space-x-2 px-4 py-3 text-right whitespace-nowrap">
                         <Link
                           href={`/admin/quotes/${item.id}`}
-                          className="inline-block px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white font-bold"
+                          className="inline-block rounded-lg bg-red-700 px-3 py-1.5 font-bold text-white hover:bg-red-800"
                         >
                           編輯／報價
                         </Link>
                         <Link
                           href={`/quotes/${item.shareToken}`}
                           target="_blank"
-                          className="inline-block px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100"
+                          className="inline-block rounded-lg border border-slate-300 px-2.5 py-1.5 text-slate-700 hover:bg-slate-100"
                         >
                           預覽
                         </Link>
@@ -219,7 +213,7 @@ export default async function AdminQuotesPage({
             {data.page > 1 && (
               <Link
                 href={buildUrl({ page: data.page - 1 })}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-50"
               >
                 ← 上一頁
               </Link>
@@ -230,7 +224,7 @@ export default async function AdminQuotesPage({
             {data.page < data.totalPages && (
               <Link
                 href={buildUrl({ page: data.page + 1 })}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-50"
               >
                 下一頁 →
               </Link>

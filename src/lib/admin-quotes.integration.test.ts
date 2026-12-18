@@ -1,12 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createDb } from "@/db";
 import { products, productVariants, quoteItems, quotes } from "@/db/schema";
-import { createSubmittedQuote, QuoteStateError, QuoteValidationError } from "@/lib/quotes";
 import {
-  getAdminQuoteById,
-  listAdminQuotes,
-  updateAdminQuote,
-} from "@/lib/admin-quotes";
+  createSubmittedQuote,
+  QuoteNotFoundError,
+  QuoteStateError,
+  QuoteValidationError,
+} from "@/lib/quotes";
+import { getAdminQuoteById, listAdminQuotes, updateAdminQuote } from "@/lib/admin-quotes";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ??
@@ -113,9 +114,9 @@ describe("admin-quotes (against real PostgreSQL)", () => {
     const itemId = detail!.items[0].id;
 
     // Cannot transition to quoted while unitPrice is still null
-    await expect(
-      updateAdminQuote(db, created.id, { status: "quoted" }),
-    ).rejects.toThrow(QuoteValidationError);
+    await expect(updateAdminQuote(db, created.id, { status: "quoted" })).rejects.toThrow(
+      QuoteValidationError,
+    );
 
     // Fill unitPrice=1000, addonFee=500 => eligible line = 10*1000 + 500 = 10,500
     // Tier 96折 => discount = round(10500 * 0.04) = 420
@@ -156,8 +157,138 @@ describe("admin-quotes (against real PostgreSQL)", () => {
     expect(accepted.acceptedAt).not.toBeNull();
 
     // Accepted quote cannot revert back to submitted
+    await expect(updateAdminQuote(db, created.id, { status: "submitted" })).rejects.toThrow(
+      QuoteStateError,
+    );
+  });
+
+  it("blocks illegal state transitions (cancelled -> quoted/submitted, accepted -> quoted) and preserves quotedAt/acceptedAt timestamps", async () => {
+    const [prod] = await db
+      .insert(products)
+      .values({ slug: "adm-state-prod", name: "狀態機測試商品", isActive: true })
+      .returning();
+    const [variant] = await db
+      .insert(productVariants)
+      .values({
+        productId: prod.id,
+        skuCode: "STATE-01",
+        salePrice: "2000.00",
+        isDiscountEligible: true,
+        status: "active",
+      })
+      .returning();
+
+    const q1 = await createSubmittedQuote(db, {
+      customerType: "company",
+      companyName: "狀態測試公司",
+      contactName: "黃小姐",
+      phone: "0922-333-444",
+      email: "huang@example.com",
+      shippingAddress: "彰化市狀態路 1 號",
+      items: [{ variantId: variant.id, quantity: 5 }],
+    });
+
+    const t1 = new Date("2026-12-10T02:00:00Z");
+    const t2 = new Date("2026-12-11T04:00:00Z");
+    const t3 = new Date("2026-12-12T06:00:00Z");
+
+    const quoted = await updateAdminQuote(db, q1.id, { status: "quoted" }, { now: t1 });
+    expect(quoted.quotedAt).toBe(t1.toISOString());
+
+    // Subsequent edit while still quoted must NOT overwrite quotedAt
+    const reEdited = await updateAdminQuote(
+      db,
+      q1.id,
+      { status: "quoted", internalNotes: "補充內部說明" },
+      { now: t2 },
+    );
+    expect(reEdited.quotedAt).toBe(t1.toISOString());
+
+    const accepted = await updateAdminQuote(db, q1.id, { status: "accepted" }, { now: t2 });
+    expect(accepted.quotedAt).toBe(t1.toISOString());
+    expect(accepted.acceptedAt).toBe(t2.toISOString());
+
+    // Updating notes on accepted quote must NOT overwrite acceptedAt
+    const acceptedUpdated = await updateAdminQuote(
+      db,
+      q1.id,
+      { internalNotes: "已安排出貨" },
+      { now: t3 },
+    );
+    expect(acceptedUpdated.acceptedAt).toBe(t2.toISOString());
+
+    // accepted -> quoted is forbidden
+    await expect(updateAdminQuote(db, q1.id, { status: "quoted" })).rejects.toThrow(
+      QuoteStateError,
+    );
+
+    // cancelled -> quoted / submitted / accepted are forbidden
+    await updateAdminQuote(db, q1.id, { status: "cancelled" });
+    await expect(updateAdminQuote(db, q1.id, { status: "quoted" })).rejects.toThrow(
+      QuoteStateError,
+    );
+    await expect(updateAdminQuote(db, q1.id, { status: "submitted" })).rejects.toThrow(
+      QuoteStateError,
+    );
+    await expect(updateAdminQuote(db, q1.id, { status: "accepted" })).rejects.toThrow(
+      QuoteStateError,
+    );
+  });
+
+  it("supports discountRateOverride and rejects invalid overrides, negative fees, and missing quote IDs", async () => {
+    const [prod] = await db
+      .insert(products)
+      .values({ slug: "adm-override-prod", name: "折扣覆寫商品", isActive: true })
+      .returning();
+    const [variant] = await db
+      .insert(productVariants)
+      .values({
+        productId: prod.id,
+        skuCode: "OVR-01",
+        salePrice: "5000.00",
+        isDiscountEligible: true,
+        status: "active",
+      })
+      .returning();
+
+    const created = await createSubmittedQuote(db, {
+      customerType: "company",
+      contactName: "周先生",
+      phone: "0955-666-777",
+      email: "chou@example.com",
+      shippingAddress: "台北市中正區測試路 2 號",
+      items: [{ variantId: variant.id, quantity: 2 }],
+    });
+
+    // Subtotal eligible = 10,000; manual override to 0.85 => discount = 1,500; + shipping 250 + extra 50 => 8,800
+    const overridden = await updateAdminQuote(db, created.id, {
+      discountRateOverride: 0.85,
+      shippingFee: 250,
+      extraFee: 50,
+    });
+    expect(overridden.discountRate).toBe(0.85);
+    expect(overridden.discountAmount).toBe(1_500);
+    expect(overridden.totalAmount).toBe(8_800);
+
+    // Invalid discountRateOverride (<= 0 or > 1)
+    await expect(updateAdminQuote(db, created.id, { discountRateOverride: 0 })).rejects.toThrow(
+      QuoteValidationError,
+    );
+    await expect(updateAdminQuote(db, created.id, { discountRateOverride: 1.2 })).rejects.toThrow(
+      QuoteValidationError,
+    );
+
+    // Negative shippingFee / extraFee
+    await expect(updateAdminQuote(db, created.id, { shippingFee: -10 })).rejects.toThrow(
+      QuoteValidationError,
+    );
+    await expect(updateAdminQuote(db, created.id, { extraFee: -1 })).rejects.toThrow(
+      QuoteValidationError,
+    );
+
+    // Missing quote ID throws QuoteNotFoundError
     await expect(
-      updateAdminQuote(db, created.id, { status: "submitted" }),
-    ).rejects.toThrow(QuoteStateError);
+      updateAdminQuote(db, "00000000-0000-0000-0000-000000000000", { internalNotes: "none" }),
+    ).rejects.toThrow(QuoteNotFoundError);
   });
 });

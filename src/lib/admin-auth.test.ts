@@ -1,94 +1,67 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { NextRequest } from "next/server";
-import { createDb } from "@/db";
-import { staffUsers } from "@/db/schema";
+import { describe, expect, it } from "vitest";
+import { NextRequest, NextResponse } from "next/server";
 import {
   ADMIN_SESSION_COOKIE,
-  authenticateStaff,
+  clearAdminSessionCookie,
   createSessionToken,
   hashPassword,
   requireAdminApiSession,
-  upsertStaffUser,
+  setAdminSessionCookie,
   verifyPassword,
   verifySessionToken,
 } from "@/lib/admin-auth";
 
-const TEST_DB_URL =
-  process.env.TEST_DATABASE_URL ??
-  "postgresql://cy_admin:cy_dev_password@localhost:5432/cy_ecommerce_test";
-
-const { db, pool } = createDb(TEST_DB_URL);
-
-describe("admin-auth (scrypt + signed session + real PostgreSQL)", () => {
-  beforeEach(async () => {
-    await db.delete(staffUsers);
-  });
-
-  afterAll(async () => {
-    await db.delete(staffUsers);
-    await pool.end();
-  });
-
-  it("hashes and verifies passwords with scrypt", () => {
+describe("admin-auth unit (scrypt + signed session + cookies)", () => {
+  it("hashes and verifies passwords with scrypt and rejects malformed hashes", () => {
     const hash = hashPassword("Junying#2026");
     expect(hash.startsWith("scrypt$")).toBe(true);
     expect(verifyPassword("Junying#2026", hash)).toBe(true);
     expect(verifyPassword("wrong-password", hash)).toBe(false);
+
+    // Malformed hashes must fail safely without throwing
+    expect(verifyPassword("Junying#2026", "")).toBe(false);
+    expect(verifyPassword("Junying#2026", "bcrypt$abc$def")).toBe(false);
+    expect(verifyPassword("Junying#2026", "scrypt$$abc")).toBe(false);
+    expect(verifyPassword("Junying#2026", "scrypt$salt$deadbeef")).toBe(false);
   });
 
-  it("signs, verifies, and rejects tampered or expired session tokens", () => {
+  it("signs, verifies, and rejects tampered, wrong-secret, malformed, or expired tokens", () => {
     const secret = "test-session-secret";
+    const nowMs = 1_700_000_000_000;
     const token = createSessionToken(
       { staffId: "staff-1", email: "owner@junying.tw", name: "駿英業主" },
-      { secret, ttlSeconds: 3600 },
+      { secret, ttlSeconds: 3600, nowMs },
     );
 
-    const valid = verifySessionToken(token, { secret });
+    const valid = verifySessionToken(token, { secret, nowMs: nowMs + 1_000 });
     expect(valid?.staffId).toBe("staff-1");
     expect(valid?.email).toBe("owner@junying.tw");
+    expect(valid?.name).toBe("駿英業主");
 
-    // Tampered token
+    // Tampered payload
     const [body, sig] = token.split(".");
-    const tampered = `${body}x.${sig}`;
-    expect(verifySessionToken(tampered, { secret })).toBeNull();
+    expect(verifySessionToken(`${body}x.${sig}`, { secret, nowMs })).toBeNull();
 
-    // Expired token
+    // Wrong secret
+    expect(verifySessionToken(token, { secret: "other-secret", nowMs })).toBeNull();
+
+    // Expired at exact boundary and after
+    expect(verifySessionToken(token, { secret, nowMs: nowMs + 3600 * 1000 })).toBeNull();
     const expired = createSessionToken(
       { staffId: "staff-1", email: "owner@junying.tw", name: "駿英業主" },
-      { secret, ttlSeconds: -10 },
+      { secret, ttlSeconds: -10, nowMs },
     );
-    expect(verifySessionToken(expired, { secret })).toBeNull();
+    expect(verifySessionToken(expired, { secret, nowMs })).toBeNull();
+
+    // Malformed / missing token
+    expect(verifySessionToken(undefined, { secret })).toBeNull();
+    expect(verifySessionToken(null, { secret })).toBeNull();
+    expect(verifySessionToken("no-dot-token", { secret })).toBeNull();
+    expect(verifySessionToken("a.b.c", { secret })).toBeNull();
+    expect(verifySessionToken(".sig", { secret })).toBeNull();
   });
 
-  it("upserts staff_users and authenticates against PostgreSQL", async () => {
-    await upsertStaffUser(db, {
-      email: "Owner@Junying.tw",
-      password: "InitialPassword123!",
-      name: "駿英老闆",
-    });
-
-    const ok = await authenticateStaff(db, "owner@junying.tw", "InitialPassword123!");
-    expect(ok).not.toBeNull();
-    expect(ok?.name).toBe("駿英老闆");
-
-    const badPw = await authenticateStaff(db, "owner@junying.tw", "wrong");
-    expect(badPw).toBeNull();
-
-    // Reset password via upsertStaffUser
-    await upsertStaffUser(db, {
-      email: "owner@junying.tw",
-      password: "NewPassword456!",
-      name: "駿英老闆娘",
-    });
-
-    expect(
-      await authenticateStaff(db, "owner@junying.tw", "InitialPassword123!"),
-    ).toBeNull();
-    const ok2 = await authenticateStaff(db, "owner@junying.tw", "NewPassword456!");
-    expect(ok2?.name).toBe("駿英老闆娘");
-  });
-
-  it("returns 401 when admin API request has no valid session cookie", () => {
+  it("enforces session cookie in requireAdminApiSession", () => {
     const unauthReq = new NextRequest("http://localhost:3000/api/admin/quotes");
     const unauthResult = requireAdminApiSession(unauthReq);
     expect(unauthResult.ok).toBe(false);
@@ -108,5 +81,26 @@ describe("admin-auth (scrypt + signed session + real PostgreSQL)", () => {
     });
     const authResult = requireAdminApiSession(authReq);
     expect(authResult.ok).toBe(true);
+    if (authResult.ok) {
+      expect(authResult.session.staffId).toBe("staff-1");
+    }
+  });
+
+  it("sets and clears HttpOnly SameSite=Lax admin session cookies", () => {
+    const setRes = NextResponse.json({ ok: true });
+    setAdminSessionCookie(setRes, "sample-token");
+    const cookie = setRes.cookies.get(ADMIN_SESSION_COOKIE);
+    expect(cookie?.value).toBe("sample-token");
+    expect(cookie?.httpOnly).toBe(true);
+    expect(cookie?.sameSite).toBe("lax");
+    expect(cookie?.path).toBe("/");
+    expect(cookie?.maxAge).toBeGreaterThan(0);
+
+    const clearRes = NextResponse.json({ ok: true });
+    clearAdminSessionCookie(clearRes);
+    const cleared = clearRes.cookies.get(ADMIN_SESSION_COOKIE);
+    expect(cleared?.value).toBe("");
+    expect(cleared?.maxAge).toBe(0);
+    expect(cleared?.httpOnly).toBe(true);
   });
 });

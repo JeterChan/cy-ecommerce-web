@@ -17,10 +17,7 @@ export async function POST(request: NextRequest) {
   const contact = (body.contact ?? "").trim();
 
   if (!quoteNumber || !contact) {
-    return NextResponse.json(
-      { error: "請填寫詢價單號與手機、市內電話或 E-mail" },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "請填寫詢價單號與手機、市內電話或 E-mail" }, { status: 400 });
   }
 
   const db = getDb();

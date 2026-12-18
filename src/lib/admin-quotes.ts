@@ -138,10 +138,7 @@ export async function listAdminQuotes(
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-  const [{ total }] = await db
-    .select({ total: count() })
-    .from(quotes)
-    .where(whereClause);
+  const [{ total }] = await db.select({ total: count() }).from(quotes).where(whereClause);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(requestedPage, totalPages);
@@ -172,10 +169,7 @@ export async function listAdminQuotes(
       .orderBy(desc(quotes.createdAt))
       .limit(pageSize)
       .offset(offset),
-    db
-      .select({ status: quotes.status, cnt: count() })
-      .from(quotes)
-      .groupBy(quotes.status),
+    db.select({ status: quotes.status, cnt: count() }).from(quotes).groupBy(quotes.status),
   ]);
 
   const statusCounts: Record<string, number> = {
@@ -218,15 +212,8 @@ export async function listAdminQuotes(
   };
 }
 
-export async function getAdminQuoteById(
-  db: AppDb,
-  id: string,
-): Promise<AdminQuoteDetail | null> {
-  const [quote] = await db
-    .select()
-    .from(quotes)
-    .where(eq(quotes.id, id))
-    .limit(1);
+export async function getAdminQuoteById(db: AppDb, id: string): Promise<AdminQuoteDetail | null> {
+  const [quote] = await db.select().from(quotes).where(eq(quotes.id, id)).limit(1);
 
   if (!quote) return null;
 
@@ -311,6 +298,10 @@ export async function updateAdminQuote(
     throw new QuoteStateError("已確認的報價單不可退回未確認狀態");
   }
 
+  if (existing.status === "cancelled" && targetStatus !== "cancelled") {
+    throw new QuoteStateError("已取消的報價單不可變更為其他狀態");
+  }
+
   // Merge updated items with existing items
   const patchMap = new Map((input.items ?? []).map((p) => [p.id, p]));
   const mergedItems = existing.items.map((item) => {
@@ -333,8 +324,7 @@ export async function updateAdminQuote(
       throw new QuoteValidationError(`品項 ${item.skuCodeSnapshot} 的單價無效`);
     }
 
-    const addonFee =
-      patch.addonFee !== undefined ? Number(patch.addonFee) : item.addonFee;
+    const addonFee = patch.addonFee !== undefined ? Number(patch.addonFee) : item.addonFee;
     if (!Number.isFinite(addonFee) || addonFee < 0) {
       throw new QuoteValidationError(`品項 ${item.skuCodeSnapshot} 的加價金額無效`);
     }
@@ -345,9 +335,7 @@ export async function updateAdminQuote(
       unitPrice,
       addonFee,
       customRequest:
-        patch.customRequest !== undefined
-          ? patch.customRequest.trim()
-          : item.customRequest,
+        patch.customRequest !== undefined ? patch.customRequest.trim() : item.customRequest,
     };
   });
 
@@ -355,15 +343,12 @@ export async function updateAdminQuote(
     (targetStatus === "quoted" || targetStatus === "accepted") &&
     mergedItems.some((i) => i.unitPrice === null)
   ) {
-    throw new QuoteValidationError(
-      "尚有未標價品項（需詢價），請先補齊所有單價再送出正式報價",
-    );
+    throw new QuoteValidationError("尚有未標價品項（需詢價），請先補齊所有單價再送出正式報價");
   }
 
   const shippingFee =
     input.shippingFee !== undefined ? Number(input.shippingFee) : existing.shippingFee;
-  const extraFee =
-    input.extraFee !== undefined ? Number(input.extraFee) : existing.extraFee;
+  const extraFee = input.extraFee !== undefined ? Number(input.extraFee) : existing.extraFee;
   if (
     !Number.isFinite(shippingFee) ||
     shippingFee < 0 ||
@@ -385,10 +370,7 @@ export async function updateAdminQuote(
 
   let discountRate = autoTotals.discountRate;
   let discountAmount = autoTotals.discountAmount;
-  if (
-    input.discountRateOverride !== undefined &&
-    input.discountRateOverride !== null
-  ) {
+  if (input.discountRateOverride !== undefined && input.discountRateOverride !== null) {
     const override = Number(input.discountRateOverride);
     if (!Number.isFinite(override) || override <= 0 || override > 1) {
       throw new QuoteValidationError("折數必須介於 0.01 至 1.00 之間");
@@ -406,11 +388,8 @@ export async function updateAdminQuote(
 
   const now = options.now ?? new Date();
   let quotedAt: Date | null = existing.quotedAt ? new Date(existing.quotedAt) : null;
-  let acceptedAt: Date | null = existing.acceptedAt
-    ? new Date(existing.acceptedAt)
-    : null;
-  let validUntil =
-    input.validUntil !== undefined ? input.validUntil : existing.validUntil;
+  let acceptedAt: Date | null = existing.acceptedAt ? new Date(existing.acceptedAt) : null;
+  let validUntil = input.validUntil !== undefined ? input.validUntil : existing.validUntil;
 
   if (targetStatus === "quoted" && !quotedAt) {
     quotedAt = now;
@@ -450,18 +429,11 @@ export async function updateAdminQuote(
         extraFee: extraFee.toFixed(2),
         totalAmount: totalAmount.toFixed(2),
         paymentMethod:
-          input.paymentMethod !== undefined
-            ? input.paymentMethod
-            : existing.paymentMethod,
+          input.paymentMethod !== undefined ? input.paymentMethod : existing.paymentMethod,
         validUntil: validUntil || null,
-        buyerNotes:
-          input.buyerNotes !== undefined
-            ? input.buyerNotes.trim()
-            : existing.buyerNotes,
+        buyerNotes: input.buyerNotes !== undefined ? input.buyerNotes.trim() : existing.buyerNotes,
         internalNotes:
-          input.internalNotes !== undefined
-            ? input.internalNotes.trim()
-            : existing.internalNotes,
+          input.internalNotes !== undefined ? input.internalNotes.trim() : existing.internalNotes,
         quotedAt,
         acceptedAt,
         updatedAt: now,

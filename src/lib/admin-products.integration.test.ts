@@ -9,8 +9,9 @@ import {
   quotes,
 } from "@/db/schema";
 import { listCatalogProducts } from "@/lib/catalog";
-import { createSubmittedQuote } from "@/lib/quotes";
+import { createSubmittedQuote, getQuoteByShareToken } from "@/lib/quotes";
 import {
+  AdminProductNotFoundError,
   AdminProductValidationError,
   listAdminProducts,
   updateAdminProduct,
@@ -112,9 +113,9 @@ describe("admin-products (against real PostgreSQL)", () => {
       .returning();
 
     // 1. Reject negative price
-    await expect(
-      updateAdminVariant(db, variant.id, { salePrice: -50 }),
-    ).rejects.toThrow(AdminProductValidationError);
+    await expect(updateAdminVariant(db, variant.id, { salePrice: -50 })).rejects.toThrow(
+      AdminProductValidationError,
+    );
 
     // 2. Update price to 2000, mark discount-ineligible, add notes
     const updatedVar = await updateAdminVariant(db, variant.id, {
@@ -174,5 +175,66 @@ describe("admin-products (against real PostgreSQL)", () => {
     await updateAdminProduct(db, prod.id, { isActive: true });
     const catalogRestored = await listCatalogProducts(db, { q: "SYNC-01" });
     expect(catalogRestored.items).toHaveLength(1);
+  });
+
+  it("validates invalid inputs, throws NotFound for missing IDs, and does not retroactively alter historical quote snapshots", async () => {
+    const [prod] = await db
+      .insert(products)
+      .values({ slug: "snapshot-prod", name: "歷史快照測試商品", isActive: true })
+      .returning();
+    const [variant] = await db
+      .insert(productVariants)
+      .values({
+        productId: prod.id,
+        skuCode: "SNAP-01",
+        salePrice: "1000.00",
+        listPrice: "1200.00",
+        isDiscountEligible: true,
+        status: "active",
+      })
+      .returning();
+
+    // Submit quote at original price 1000 * 3 = 3000
+    const historicalQuote = await createSubmittedQuote(db, {
+      customerType: "company",
+      contactName: "蔡小姐",
+      phone: "0912-999-888",
+      email: "tsai@example.com",
+      shippingAddress: "彰化市快照路 1 號",
+      items: [{ variantId: variant.id, quantity: 3 }],
+    });
+
+    // Update variant price to 2500 and deactivate product
+    await updateAdminVariant(db, variant.id, { salePrice: 2500, isDiscountEligible: false });
+    await updateAdminProduct(db, prod.id, { isActive: false });
+
+    // Historical quote snapshot MUST remain unchanged (unitPrice = 1000, totalAmount = 3000)
+    const snapshot = await getQuoteByShareToken(db, historicalQuote.shareToken);
+    expect(snapshot).not.toBeNull();
+    expect(snapshot?.totalAmount).toBe(3000);
+    expect(snapshot?.items[0].unitPrice).toBe(1000);
+    expect(snapshot?.items[0].lineTotal).toBe(3000);
+    expect(snapshot?.items[0].isDiscountEligibleSnapshot).toBe(true);
+
+    // Invalid status enum & negative listPrice
+    await expect(
+      updateAdminVariant(db, variant.id, {
+        // @ts-expect-error testing invalid enum at runtime
+        status: "invalid_status",
+      }),
+    ).rejects.toThrow(AdminProductValidationError);
+
+    await expect(updateAdminVariant(db, variant.id, { listPrice: -100 })).rejects.toThrow(
+      AdminProductValidationError,
+    );
+
+    // Missing productId / variantId
+    const missingId = "00000000-0000-0000-0000-000000000000";
+    await expect(updateAdminProduct(db, missingId, { isActive: false })).rejects.toThrow(
+      AdminProductNotFoundError,
+    );
+    await expect(updateAdminVariant(db, missingId, { salePrice: 500 })).rejects.toThrow(
+      AdminProductNotFoundError,
+    );
   });
 });

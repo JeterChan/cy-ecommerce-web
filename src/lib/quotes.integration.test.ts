@@ -133,18 +133,12 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
     expect(created.totals.hasUnpricedItems).toBe(true);
 
     // Verify persisted rows in DB
-    const [savedQuote] = await db
-      .select()
-      .from(quotes)
-      .where(eq(quotes.id, created.id));
+    const [savedQuote] = await db.select().from(quotes).where(eq(quotes.id, created.id));
     expect(savedQuote).toBeDefined();
     expect(Number(savedQuote.totalAmount)).toBe(30_400);
     expect(savedQuote.shareToken).toBe(created.shareToken);
 
-    const savedItems = await db
-      .select()
-      .from(quoteItems)
-      .where(eq(quoteItems.quoteId, created.id));
+    const savedItems = await db.select().from(quoteItems).where(eq(quoteItems.quoteId, created.id));
     expect(savedItems).toHaveLength(3);
 
     const eligItem = savedItems.find((i) => i.skuCodeSnapshot === "QT-ELIG-01");
@@ -152,9 +146,7 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
     expect(Number(eligItem?.lineTotal)).toBe(20000);
     expect(eligItem?.customRequest).toBe("需印公司 Logo");
 
-    const unpricedItem = savedItems.find(
-      (i) => i.skuCodeSnapshot === "QT-UNPRICED-01",
-    );
+    const unpricedItem = savedItems.find((i) => i.skuCodeSnapshot === "QT-UNPRICED-01");
     expect(unpricedItem?.unitPrice).toBeNull();
     expect(unpricedItem?.lineTotal).toBeNull();
   });
@@ -287,9 +279,7 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
     expect(found?.fax).toBe("02-2345-6790");
     expect(found?.items).toHaveLength(1);
     expect(found?.items[0].skuCodeSnapshot).toBe("XMAS-180");
-    expect("internalNotes" in (found as unknown as Record<string, unknown>)).toBe(
-      false,
-    );
+    expect("internalNotes" in (found as unknown as Record<string, unknown>)).toBe(false);
 
     const missing = await getQuoteByShareToken(db, "non-existent-token-xyz");
     expect(missing).toBeNull();
@@ -324,9 +314,9 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
     const now = new Date("2026-12-16T08:00:00Z");
 
     // 1. submitted status cannot be confirmed yet
-    await expect(
-      confirmQuoteByShareToken(db, created.shareToken, { now }),
-    ).rejects.toThrow(QuoteStateError);
+    await expect(confirmQuoteByShareToken(db, created.shareToken, { now })).rejects.toThrow(
+      QuoteStateError,
+    );
 
     // 2. expired quoted status cannot be confirmed
     await db
@@ -334,9 +324,9 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
       .set({ status: "quoted", validUntil: "2026-12-15", quotedAt: now })
       .where(eq(quotes.id, created.id));
 
-    await expect(
-      confirmQuoteByShareToken(db, created.shareToken, { now }),
-    ).rejects.toThrow(QuoteStateError);
+    await expect(confirmQuoteByShareToken(db, created.shareToken, { now })).rejects.toThrow(
+      QuoteStateError,
+    );
 
     // 3. valid quoted status succeeds and transitions to accepted with acceptedAt
     await db
@@ -352,14 +342,14 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
     expect(confirmed.canCustomerConfirm).toBe(false);
 
     // 4. repeat confirmation is rejected
-    await expect(
-      confirmQuoteByShareToken(db, created.shareToken, { now }),
-    ).rejects.toThrow(QuoteStateError);
+    await expect(confirmQuoteByShareToken(db, created.shareToken, { now })).rejects.toThrow(
+      QuoteStateError,
+    );
 
     // 5. invalid token throws QuoteNotFoundError
-    await expect(
-      confirmQuoteByShareToken(db, "invalid-token-999", { now }),
-    ).rejects.toThrow(QuoteNotFoundError);
+    await expect(confirmQuoteByShareToken(db, "invalid-token-999", { now })).rejects.toThrow(
+      QuoteNotFoundError,
+    );
   });
 
   it("looks up quote shareToken by quoteNumber plus mobile, landline, or email", async () => {
@@ -424,5 +414,137 @@ describe("createSubmittedQuote (against real PostgreSQL)", () => {
       contact: "chang@chcg.gov.tw",
     });
     expect(missing).toBeNull();
+
+    // Phone normalization with parentheses, dots, and spaces
+    const byFormattedPhone = await lookupQuoteShareToken(db, {
+      quoteNumber: created.quoteNumber,
+      contact: "(04) 722.2151#123",
+    });
+    expect(byFormattedPhone?.shareToken).toBe(created.shareToken);
+
+    // Blank inputs return null
+    expect(
+      await lookupQuoteShareToken(db, { quoteNumber: "  ", contact: "0988123456" }),
+    ).toBeNull();
+    expect(
+      await lookupQuoteShareToken(db, { quoteNumber: created.quoteNumber, contact: "   " }),
+    ).toBeNull();
+  });
+
+  it("rejects inactive products and discontinued variants when submitting a quote", async () => {
+    const [inactiveProd] = await db
+      .insert(products)
+      .values({ slug: "inactive-prod", name: "已下架商品", isActive: false })
+      .returning();
+    const [inactiveProdVar] = await db
+      .insert(productVariants)
+      .values({
+        productId: inactiveProd.id,
+        skuCode: "INACT-01",
+        salePrice: "500.00",
+        status: "active",
+      })
+      .returning();
+
+    const [activeProd] = await db
+      .insert(products)
+      .values({ slug: "disc-prod", name: "停產規格商品", isActive: true })
+      .returning();
+    const [discontinuedVar] = await db
+      .insert(productVariants)
+      .values({
+        productId: activeProd.id,
+        skuCode: "DISC-01",
+        salePrice: "500.00",
+        status: "discontinued",
+      })
+      .returning();
+
+    const basePayload = {
+      customerType: "company" as const,
+      contactName: "測試員",
+      phone: "0912-345-678",
+      email: "test@example.com",
+      shippingAddress: "彰化市測試路 1 號",
+    };
+
+    await expect(
+      createSubmittedQuote(db, {
+        ...basePayload,
+        items: [{ variantId: inactiveProdVar.id, quantity: 1 }],
+      }),
+    ).rejects.toThrow(QuoteValidationError);
+
+    await expect(
+      createSubmittedQuote(db, {
+        ...basePayload,
+        items: [{ variantId: discontinuedVar.id, quantity: 1 }],
+      }),
+    ).rejects.toThrow(QuoteValidationError);
+  });
+
+  it("rejects confirmation for cancelled/expired quotes and enforces Taipei valid_until boundary", async () => {
+    const [prod] = await db
+      .insert(products)
+      .values({ slug: "boundary-prod", name: "邊界測試商品", isActive: true })
+      .returning();
+    const [variant] = await db
+      .insert(productVariants)
+      .values({
+        productId: prod.id,
+        skuCode: "BND-01",
+        salePrice: "1000.00",
+        unit: "組",
+        status: "active",
+      })
+      .returning();
+
+    const makeQuote = () =>
+      createSubmittedQuote(db, {
+        customerType: "company",
+        contactName: "李小姐",
+        phone: "0911-222-333",
+        email: "lee@example.com",
+        shippingAddress: "台中市西區測試路 5 號",
+        items: [{ variantId: variant.id, quantity: 1 }],
+      });
+
+    // cancelled cannot be confirmed
+    const qCancelled = await makeQuote();
+    await db.update(quotes).set({ status: "cancelled" }).where(eq(quotes.id, qCancelled.id));
+    await expect(confirmQuoteByShareToken(db, qCancelled.shareToken)).rejects.toThrow(
+      QuoteStateError,
+    );
+
+    // expired status cannot be confirmed
+    const qExpired = await makeQuote();
+    await db.update(quotes).set({ status: "expired" }).where(eq(quotes.id, qExpired.id));
+    await expect(confirmQuoteByShareToken(db, qExpired.shareToken)).rejects.toThrow(
+      QuoteStateError,
+    );
+
+    // Taipei boundary: valid_until = 2026-12-16
+    // 2026-12-16T15:59:59Z is 2026-12-16 23:59:59+08:00 (still valid)
+    // 2026-12-16T16:00:00Z is 2026-12-17 00:00:00+08:00 (expired)
+    const qBoundary = await makeQuote();
+    await db
+      .update(quotes)
+      .set({
+        status: "quoted",
+        validUntil: "2026-12-16",
+        quotedAt: new Date("2026-12-10T00:00:00Z"),
+      })
+      .where(eq(quotes.id, qBoundary.id));
+
+    await expect(
+      confirmQuoteByShareToken(db, qBoundary.shareToken, {
+        now: new Date("2026-12-16T16:00:00Z"),
+      }),
+    ).rejects.toThrow(QuoteStateError);
+
+    const confirmedOnLastMinute = await confirmQuoteByShareToken(db, qBoundary.shareToken, {
+      now: new Date("2026-12-16T15:59:59Z"),
+    });
+    expect(confirmedOnLastMinute.status).toBe("accepted");
   });
 });

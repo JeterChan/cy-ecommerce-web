@@ -21,9 +21,7 @@ export function createLogger(options?: {
     },
   };
 
-  return options?.destination
-    ? pino(pinoOptions, options.destination)
-    : pino(pinoOptions);
+  return options?.destination ? pino(pinoOptions, options.destination) : pino(pinoOptions);
 }
 
 export const logger = createLogger();

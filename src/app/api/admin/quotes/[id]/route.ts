@@ -8,19 +8,12 @@ import {
   updateAdminQuote,
   type UpdateAdminQuoteInput,
 } from "@/lib/admin-quotes";
-import {
-  QuoteNotFoundError,
-  QuoteStateError,
-  QuoteValidationError,
-} from "@/lib/quotes";
+import { QuoteNotFoundError, QuoteStateError, QuoteValidationError } from "@/lib/quotes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> },
-) {
+export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const auth = requireAdminApiSession(request);
   if (!auth.ok) return auth.response;
 
@@ -33,10 +26,7 @@ export async function GET(
   return NextResponse.json(quote);
 }
 
-export async function PATCH(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> },
-) {
+export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const auth = requireAdminApiSession(request);
   if (!auth.ok) return auth.response;
 
@@ -99,9 +89,6 @@ export async function PATCH(
       { err, event: "admin.quote_update_failed", quoteId: id },
       "Failed to update admin quote",
     );
-    return NextResponse.json(
-      { error: "更新報價單時發生伺服器錯誤" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "更新報價單時發生伺服器錯誤" }, { status: 500 });
   }
 }

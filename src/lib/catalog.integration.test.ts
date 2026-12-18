@@ -140,9 +140,7 @@ describe("Catalog product listing & filtering (seam: listCatalogProducts / getCa
     });
 
     expect(page2.items).toHaveLength(5);
-    expect(page2.items[0].mediaUrl.startsWith("https://cdn.example.com/")).toBe(
-      true,
-    );
+    expect(page2.items[0].mediaUrl.startsWith("https://cdn.example.com/")).toBe(true);
   });
 
   it("filters by partial SKU or name, Catalog Edition, Category tree (including parent->child), Tag intersection, and Unpriced Variant", async () => {
@@ -164,9 +162,7 @@ describe("Catalog product listing & filtering (seam: listCatalogProducts / getCa
 
     const [catLantern] = await db
       .insert(categories)
-      .values([
-        { name: "DIY燈籠", slug: "diy-lantern", parentId: catSpringRoot.id },
-      ])
+      .values([{ name: "DIY燈籠", slug: "diy-lantern", parentId: catSpringRoot.id }])
       .returning();
 
     const [tagClearance, tagTaiwan] = await db
@@ -184,9 +180,17 @@ describe("Catalog product listing & filtering (seam: listCatalogProducts / getCa
       .returning();
     const [v1] = await db
       .insert(productVariants)
-      .values({ productId: p1.id, skuCode: "KM-0846", variantName: "20cm", salePrice: "400", status: "clearance" })
+      .values({
+        productId: p1.id,
+        skuCode: "KM-0846",
+        variantName: "20cm",
+        salePrice: "400",
+        status: "clearance",
+      })
       .returning();
-    await db.insert(productCategories).values({ productId: p1.id, categoryId: catLantern.id, isPrimary: true });
+    await db
+      .insert(productCategories)
+      .values({ productId: p1.id, categoryId: catLantern.id, isPrimary: true });
     await db.insert(productTags).values([
       { productId: p1.id, tagId: tagClearance.id },
       { productId: p1.id, tagId: tagTaiwan.id },
@@ -206,9 +210,17 @@ describe("Catalog product listing & filtering (seam: listCatalogProducts / getCa
       .returning();
     const [v2] = await db
       .insert(productVariants)
-      .values({ productId: p2.id, skuCode: "201", variantName: "一對", salePrice: null, status: "clearance" })
+      .values({
+        productId: p2.id,
+        skuCode: "201",
+        variantName: "一對",
+        salePrice: null,
+        status: "clearance",
+      })
       .returning();
-    await db.insert(productCategories).values({ productId: p2.id, categoryId: catSpringRoot.id, isPrimary: true });
+    await db
+      .insert(productCategories)
+      .values({ productId: p2.id, categoryId: catSpringRoot.id, isPrimary: true });
     await db.insert(productTags).values({ productId: p2.id, tagId: tagClearance.id });
     await db.insert(catalogItems).values({
       editionId: edSpring.id,
@@ -225,9 +237,17 @@ describe("Catalog product listing & filtering (seam: listCatalogProducts / getCa
       .returning();
     const [v3] = await db
       .insert(productVariants)
-      .values({ productId: p3.id, skuCode: "X-100", variantName: "暖光", salePrice: "850", status: "active" })
+      .values({
+        productId: p3.id,
+        skuCode: "X-100",
+        variantName: "暖光",
+        salePrice: "850",
+        status: "active",
+      })
       .returning();
-    await db.insert(productCategories).values({ productId: p3.id, categoryId: catXmasRoot.id, isPrimary: true });
+    await db
+      .insert(productCategories)
+      .values({ productId: p3.id, categoryId: catXmasRoot.id, isPrimary: true });
     await db.insert(productTags).values({ productId: p3.id, tagId: tagTaiwan.id });
     await db.insert(catalogItems).values({
       editionId: edXmas.id,
@@ -276,5 +296,32 @@ describe("Catalog product listing & filtering (seam: listCatalogProducts / getCa
     expect(lanternCat?.productCount).toBe(1);
     const xmasCat = filters.categories.find((c) => c.slug === "xmas-lights");
     expect(xmasCat).toBeUndefined();
+
+    // 9. Multi-condition intersection (q + edition + category + tags + unpricedOnly)
+    const combined = await listCatalogProducts(db, {
+      q: "對聯",
+      edition: "2026_spring",
+      category: "spring-decor",
+      tags: ["while-supplies-last"],
+      unpricedOnly: true,
+    });
+    expect(combined.total).toBe(1);
+    expect(combined.items.map((x) => x.skuCode)).toEqual(["201"]);
+
+    // 10. Mixed Chinese + English search (case-insensitive)
+    const mixedSearch = await listCatalogProducts(db, { q: "led 聖誕樹" });
+    expect(mixedSearch.items.map((x) => x.skuCode)).toEqual(["X-100"]);
+
+    // 11. Page clamping (out-of-range & non-positive) and unknown category
+    const clampedHigh = await listCatalogProducts(db, { page: 999, pageSize: 2 });
+    expect(clampedHigh.page).toBe(clampedHigh.totalPages);
+    expect(clampedHigh.items.length).toBeGreaterThan(0);
+
+    const clampedLow = await listCatalogProducts(db, { page: -3, pageSize: 2 });
+    expect(clampedLow.page).toBe(1);
+
+    const unknownCat = await listCatalogProducts(db, { category: "non-existent-category" });
+    expect(unknownCat.total).toBe(0);
+    expect(unknownCat.items).toEqual([]);
   });
 });
