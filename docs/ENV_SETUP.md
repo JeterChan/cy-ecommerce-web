@@ -17,6 +17,8 @@
 | `APP_BASE_URL` | **必填（須替換）** | `http://localhost:3000` | 網站對外公開網址（不含結尾斜線，例如 `https://shop.junying.tw`），用於寄出的 Email 與 LINE 推播中的報價單／後台連結。 |
 | `MEDIA_BASE_URL` | 必填 | `/api/media` | 商品圖片 URL 前綴。本地開發維持 `/api/media`；若正式上線改用 Cloudflare R2／S3 CDN，改為公開 CDN 網域（如 `https://cdn.junying.tw`）。 |
 | `MEDIA_LOCAL_ROOT` | 本地必填 | `/Users/jeterchan/Desktop/駿英EDM` | 當 `MEDIA_BASE_URL=/api/media` 時，後端讀取本地商品裁切圖的根目錄路徑。 |
+| `PG_POOL_MAX` | 選填 | `5` | PostgreSQL 連線池上限，Serverless 環境（Vercel + Neon）建議維持保守值 `5`。 |
+| `PG_POOL_IDLE_TIMEOUT_MS` | 選填 | `10000` | PostgreSQL 閒置連線回收毫秒數。 |
 
 ---
 
