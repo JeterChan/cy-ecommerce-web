@@ -10,7 +10,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "seed:staff": "node scripts/seed-staff.mjs"
+    "seed:staff": "node scripts/seed-staff.mjs",
+    "cloud:init-db": "node scripts/init-cloud-db.mjs",
+    "cloud:sync-r2": "node scripts/sync-r2-media.mjs"
   },
   "dependencies": {
     "@opentelemetry/api": "^1.10.0",
