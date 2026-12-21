@@ -5,9 +5,7 @@ import { PgInstrumentation } from "@opentelemetry/instrumentation-pg";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import { ATTR_SERVICE_NAME } from "@opentelemetry/semantic-conventions";
 
-export function registerNodeInstrumentation(
-  env: Record<string, string | undefined> = process.env,
-) {
+export function registerNodeInstrumentation(env: Record<string, string | undefined> = process.env) {
   if (env.OTEL_SDK_DISABLED === "true") {
     return;
   }

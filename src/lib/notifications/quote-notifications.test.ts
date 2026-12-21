@@ -94,9 +94,7 @@ describe("SMTP email & LINE owner notifications", () => {
     const ownerMail = sentEmails.find((m) => m.to === "owner@junying.tw");
 
     expect(customerMail?.subject).toContain("QT-20261217-ABCDEF");
-    expect(customerMail?.text).toContain(
-      "https://shop.junying.tw/quotes/share-token-xyz-123456",
-    );
+    expect(customerMail?.text).toContain("https://shop.junying.tw/quotes/share-token-xyz-123456");
     expect(customerMail?.text).toContain("04-7624868");
 
     expect(ownerMail?.subject).toContain("新詢價單");
@@ -128,9 +126,7 @@ describe("SMTP email & LINE owner notifications", () => {
     expect(sentEmails[0].subject).toContain("正式報價單");
     expect(sentEmails[0].text).toContain("25,600");
     expect(sentEmails[0].text).toContain("2027-01-15");
-    expect(sentEmails[0].text).toContain(
-      "https://shop.junying.tw/quotes/share-token-xyz-123456",
-    );
+    expect(sentEmails[0].text).toContain("https://shop.junying.tw/quotes/share-token-xyz-123456");
   });
 
   it("dispatches customer order confirmation email and owner email + LINE push on accepted", async () => {
@@ -202,5 +198,80 @@ describe("SMTP email & LINE owner notifications", () => {
         },
       ),
     ).resolves.toBeUndefined();
+  });
+
+  it("handles LINE API non-2xx responses, partial credentials, blank emails, and baseUrl trailing slashes", async () => {
+    // Partial LINE credentials should skip
+    const partialSkipped = await sendOwnerLinePush("test", {
+      env: { LINE_CHANNEL_ACCESS_TOKEN: "token-only" },
+    });
+    expect(partialSkipped).toEqual({ delivered: false, mode: "skipped" });
+
+    // Non-2xx LINE API response throws informative error
+    const errorFetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      text: async () => '{"message":"Invalid userId"}',
+    });
+    await expect(
+      sendOwnerLinePush("test", {
+        env: {
+          LINE_CHANNEL_ACCESS_TOKEN: "token",
+          LINE_OWNER_USER_ID: "U-bad",
+        },
+        fetchImpl: errorFetch as unknown as typeof fetch,
+      }),
+    ).rejects.toThrow("LINE Messaging API push failed (400)");
+
+    // Blank SMTP_HOST whitespace falls back to log mode
+    const blankSmtp = await sendEmail(
+      { to: "a@b.com", subject: "s", text: "t" },
+      { env: { SMTP_HOST: "   " } },
+    );
+    expect(blankSmtp).toEqual({ delivered: false, mode: "log" });
+
+    // notifyQuoteQuoted skips when customer email is blank
+    const sentEmails: EmailPayload[] = [];
+    await notifyQuoteQuoted(
+      { ...SAMPLE_QUOTE, status: "quoted", email: "   " },
+      {
+        baseUrl: "https://shop.junying.tw///",
+        sendEmailImpl: async (payload) => {
+          sentEmails.push(payload);
+          return { delivered: true, mode: "smtp" };
+        },
+      },
+    );
+    expect(sentEmails).toHaveLength(0);
+
+    // Trailing slash normalized & unpriced notice included when company/phone omitted
+    const sentLineMsgs: string[] = [];
+    await notifyQuoteSubmitted(
+      {
+        ...SAMPLE_QUOTE,
+        companyName: "",
+        phone: "",
+        email: "",
+        hasUnpricedItems: true,
+      },
+      {
+        baseUrl: "https://shop.junying.tw///",
+        ownerEmail: "owner@junying.tw",
+        sendEmailImpl: async (payload) => {
+          sentEmails.push(payload);
+          return { delivered: true, mode: "smtp" };
+        },
+        sendLineImpl: async (text) => {
+          sentLineMsgs.push(text);
+          return { delivered: true, mode: "line" };
+        },
+      },
+    );
+    expect(sentEmails).toHaveLength(1);
+    expect(sentEmails[0].text).toContain("含待補價品項");
+    expect(sentEmails[0].text).toContain(
+      "https://shop.junying.tw/admin/quotes/11111111-2222-3333-4444-555555555555",
+    );
+    expect(sentLineMsgs[0]).toContain("客戶：王小明\n");
   });
 });

@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { startMock, nodeSdkConstructorMock, otlpExporterConstructorMock } =
-  vi.hoisted(() => {
-    const start = vi.fn();
-    return {
-      startMock: start,
-      nodeSdkConstructorMock: vi.fn(() => ({ start })),
-      otlpExporterConstructorMock: vi.fn(),
-    };
-  });
+const { startMock, nodeSdkConstructorMock, otlpExporterConstructorMock } = vi.hoisted(() => {
+  const start = vi.fn();
+  return {
+    startMock: start,
+    nodeSdkConstructorMock: vi.fn(() => ({ start })),
+    otlpExporterConstructorMock: vi.fn(),
+  };
+});
 
 vi.mock("@opentelemetry/sdk-node", () => ({
   NodeSDK: nodeSdkConstructorMock,

@@ -4,6 +4,5 @@ export const COMPANY_INFO = {
   fax: "04-7623685",
   address: "彰化市崙平南路139-3號",
   lineOfficialId: process.env.NEXT_PUBLIC_LINE_OA_ID || "@066bmnnh",
-  lineOfficialUrl:
-    process.env.NEXT_PUBLIC_LINE_OA_URL || "https://line.me/R/ti/p/%40066bmnnh",
+  lineOfficialUrl: process.env.NEXT_PUBLIC_LINE_OA_URL || "https://line.me/R/ti/p/%40066bmnnh",
 } as const;

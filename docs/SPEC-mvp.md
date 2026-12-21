@@ -17,6 +17,7 @@
 ## User Stories
 
 ### 前台商品瀏覽、搜尋與篩選
+
 1. As a Customer, I want to search Products and Variants by exact or partial `sku_code` or Traditional Chinese name in the top search bar, so that I can quickly find an item I saw in a paper or PDF EDM.
 2. As a Customer, I want to switch between Catalog Editions (`2026 春節`, `2025 聖誕節`, `2026.09 綜合`, or All), so that I can browse seasonal items or view the entire catalog at once.
 3. As a Customer, I want to filter Products by a hierarchical Category tree on the left sidebar with item counts per Category, so that I can narrow down large product lines efficiently.
@@ -27,6 +28,7 @@
 8. As a Customer, I want to open a Product detail page to inspect full `specs_text`, structured attributes (dimensions, voltage, material), fulfillment notices (`is_random_style`, `is_made_to_order`, `Oversize Variant` notice), all Media Assets, and all selectable Variants, so that I know every specification before requesting a Quote.
 
 ### 詢價車（Quote Draft）與滿額試算
+
 9. As a Customer, I want to add any active or clearance Variant with a chosen quantity (respecting `min_order_qty`) to my Quote draft from either the catalog card or the Product detail page, so that I can assemble a wholesale inquiry list.
 10. As a Customer, I want my Quote draft to persist in the browser across page reloads and navigation, so that I do not lose my selected items while browsing multiple Categories or Catalog Editions.
 11. As a Customer, I want to open a slide-over Quote drawer from any storefront page to adjust item quantities, enter per-item custom requests (such as voltage `110V`/`220V`, color preference, or ribbon printing text), or remove items, so that I can refine my request before submitting.
@@ -36,12 +38,14 @@
 15. As a Customer, I want to receive a confirmation page with my `quote_number`, a one-click LINE summary copy button, and my private Quote link (`share_token`) immediately after submitting, so that I can easily follow up with the owner on LINE (`@066bmnnh`).
 
 ### 專屬報價單檢視、PDF 列印與雙軌確認
+
 16. As a Customer, I want to open my private Quote link (`share_token`) without logging in to see the latest formal Quote status (`submitted`, `quoted`, `accepted`, `expired`, `cancelled`), itemized unit prices, addon fees, discount breakdown, shipping fee, payment method, and `valid_until` expiry date, so that I can review the owner's official offer.
 17. As a Customer, I want to print or download a cleanly formatted formal PDF Quote (showing 駿英企業社 header info, Customer company/agency & `tax_id`, itemized table, subtotal/discount/shipping/total, and validity date) directly from the Quote page, so that my company or government agency can process internal procurement approval.
 18. As a Customer, I want to copy a concise text summary of the Quote (including `quote_number`, item list, total, and link) with one click for LINE, so that I can paste it directly into LINE chat with the owner.
 19. As a Customer, I want to click a「確認此報價單」button on a `quoted` Quote page (before its `valid_until` date) to transition the Quote to `accepted`, so that the owner knows they can begin production or shipping.
 
 ### 業主後台（`/admin`）與報價／商品管理
+
 20. As Staff, I want to sign in to `/admin` with my email and password using a secure session cookie, so that only the owner can view Customer inquiries and modify Quotes or catalog pricing.
 21. As Staff, I want to view a list of all Quotes filterable by status (`submitted`, `quoted`, `accepted`, `expired`, `cancelled`) and searchable by `quote_number`, company name, contact name, or phone, so that I can prioritize pending inquiries.
 22. As Staff, I want to edit a Quote's line items—filling in `unit_price` for Unpriced Variants, entering per-item `addon_fee` (such as custom ribbon printing), adjusting quantities, setting `discount_rate`/`discount_amount`, `shipping_fee`, `extra_fee`, `payment_method`, `valid_until`, and `internal_notes`—so that I can produce an accurate formal Quote.
@@ -62,11 +66,11 @@
   - 核心階梯規則（與 Prototype 驗證一致）：
     ```ts
     const DISCOUNT_TIERS = [
-      { min: 120_000, rate: 0.80, label: "8折" },
-      { min:  80_000, rate: 0.84, label: "84折" },
-      { min:  40_000, rate: 0.88, label: "88折" },
-      { min:  20_000, rate: 0.92, label: "92折" },
-      { min:  10_000, rate: 0.96, label: "96折" },
+      { min: 120_000, rate: 0.8, label: "8折" },
+      { min: 80_000, rate: 0.84, label: "84折" },
+      { min: 40_000, rate: 0.88, label: "88折" },
+      { min: 20_000, rate: 0.92, label: "92折" },
+      { min: 10_000, rate: 0.96, label: "96折" },
     ] as const;
     ```
   - 送出詢價時由後端重新自資料庫讀取最新 `Variant` 資料建立快照（`sku_code_snapshot`、`product_name_snapshot`、`unit_price` 等），不信任瀏覽器端傳入的單價。

@@ -21,11 +21,7 @@ export const skuStatusEnum = pgEnum("sku_status", [
   "discontinued",
 ]);
 
-export const customerTypeEnum = pgEnum("customer_type", [
-  "individual",
-  "company",
-  "government",
-]);
+export const customerTypeEnum = pgEnum("customer_type", ["individual", "company", "government"]);
 
 export const quoteStatusEnum = pgEnum("quote_status", [
   "draft",
@@ -43,11 +39,7 @@ export const paymentMethodEnum = pgEnum("payment_method", [
   "check",
 ]);
 
-export const mediaTypeEnum = pgEnum("media_type", [
-  "image",
-  "video",
-  "spec_sheet",
-]);
+export const mediaTypeEnum = pgEnum("media_type", ["image", "video", "spec_sheet"]);
 
 export const categories = pgTable("categories", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -55,9 +47,7 @@ export const categories = pgTable("categories", {
   name: varchar("name", { length: 100 }).notNull(),
   slug: varchar("slug", { length: 120 }).notNull().unique(),
   description: text("description").notNull().default(""),
-  isDiscountEligibleDefault: boolean("is_discount_eligible_default")
-    .notNull()
-    .default(true),
+  isDiscountEligibleDefault: boolean("is_discount_eligible_default").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -120,10 +110,7 @@ export const productVariants = pgTable("product_variants", {
     .references(() => products.id, { onDelete: "cascade" }),
   skuCode: varchar("sku_code", { length: 80 }).notNull().unique(),
   variantName: varchar("variant_name", { length: 200 }).notNull().default(""),
-  optionValues: jsonb("option_values")
-    .$type<Record<string, unknown>>()
-    .notNull()
-    .default({}),
+  optionValues: jsonb("option_values").$type<Record<string, unknown>>().notNull().default({}),
   listPrice: numeric("list_price", { precision: 12, scale: 2 }),
   salePrice: numeric("sale_price", { precision: 12, scale: 2 }),
   unit: varchar("unit", { length: 20 }).notNull().default("個"),
@@ -132,10 +119,7 @@ export const productVariants = pgTable("product_variants", {
   widthCm: numeric("width_cm", { precision: 8, scale: 2 }),
   heightCm: numeric("height_cm", { precision: 8, scale: 2 }),
   isOversizeShipping: boolean("is_oversize_shipping"),
-  specsJson: jsonb("specs_json")
-    .$type<Record<string, unknown>>()
-    .notNull()
-    .default({}),
+  specsJson: jsonb("specs_json").$type<Record<string, unknown>>().notNull().default({}),
   specsText: text("specs_text").notNull().default(""),
   status: skuStatusEnum("status").notNull().default("active"),
   stockQty: integer("stock_qty"),
@@ -186,19 +170,14 @@ export const catalogItems = pgTable("catalog_items", {
   variantId: uuid("variant_id")
     .notNull()
     .references(() => productVariants.id, { onDelete: "cascade" }),
-  editionProductCode: varchar("edition_product_code", { length: 80 })
-    .notNull()
-    .default(""),
+  editionProductCode: varchar("edition_product_code", { length: 80 }).notNull().default(""),
   sourceFile: varchar("source_file", { length: 120 }).notNull(),
   pageNumber: integer("page_number"),
   editionCategory: varchar("edition_category", { length: 150 }).notNull().default(""),
   editionPriceText: text("edition_price_text").notNull().default(""),
   bbox1000: smallint("bbox_1000").array(),
   sourceImagePath: text("source_image_path").notNull().default(""),
-  rawPayload: jsonb("raw_payload")
-    .$type<Record<string, unknown>>()
-    .notNull()
-    .default({}),
+  rawPayload: jsonb("raw_payload").$type<Record<string, unknown>>().notNull().default({}),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -258,19 +237,11 @@ export const quotes = pgTable("quotes", {
   subtotalIneligible: numeric("subtotal_ineligible", { precision: 12, scale: 2 })
     .notNull()
     .default("0"),
-  discountRate: numeric("discount_rate", { precision: 5, scale: 4 })
-    .notNull()
-    .default("1.0000"),
-  discountAmount: numeric("discount_amount", { precision: 12, scale: 2 })
-    .notNull()
-    .default("0"),
-  shippingFee: numeric("shipping_fee", { precision: 12, scale: 2 })
-    .notNull()
-    .default("0"),
+  discountRate: numeric("discount_rate", { precision: 5, scale: 4 }).notNull().default("1.0000"),
+  discountAmount: numeric("discount_amount", { precision: 12, scale: 2 }).notNull().default("0"),
+  shippingFee: numeric("shipping_fee", { precision: 12, scale: 2 }).notNull().default("0"),
   extraFee: numeric("extra_fee", { precision: 12, scale: 2 }).notNull().default("0"),
-  totalAmount: numeric("total_amount", { precision: 12, scale: 2 })
-    .notNull()
-    .default("0"),
+  totalAmount: numeric("total_amount", { precision: 12, scale: 2 }).notNull().default("0"),
   buyerNotes: text("buyer_notes").notNull().default(""),
   internalNotes: text("internal_notes").notNull().default(""),
   validUntil: date("valid_until"),
@@ -291,13 +262,9 @@ export const quoteItems = pgTable("quote_items", {
   }),
   skuCodeSnapshot: varchar("sku_code_snapshot", { length: 80 }).notNull(),
   productNameSnapshot: varchar("product_name_snapshot", { length: 200 }).notNull(),
-  variantNameSnapshot: varchar("variant_name_snapshot", { length: 200 })
-    .notNull()
-    .default(""),
+  variantNameSnapshot: varchar("variant_name_snapshot", { length: 200 }).notNull().default(""),
   unitSnapshot: varchar("unit_snapshot", { length: 20 }).notNull().default("個"),
-  isDiscountEligibleSnapshot: boolean("is_discount_eligible_snapshot")
-    .notNull()
-    .default(true),
+  isDiscountEligibleSnapshot: boolean("is_discount_eligible_snapshot").notNull().default(true),
   quantity: integer("quantity").notNull(),
   unitPrice: numeric("unit_price", { precision: 12, scale: 2 }),
   addonFee: numeric("addon_fee", { precision: 12, scale: 2 }).notNull().default("0"),

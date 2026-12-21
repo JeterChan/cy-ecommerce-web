@@ -60,10 +60,8 @@ function ProductRowEditor({ row }: { row: AdminProductRow }) {
 
   async function handleSaveVariant() {
     setState((s) => ({ ...s, saving: true, message: null, error: null }));
-    const salePrice =
-      state.salePriceStr.trim() === "" ? null : Number(state.salePriceStr);
-    const listPrice =
-      state.listPriceStr.trim() === "" ? null : Number(state.listPriceStr);
+    const salePrice = state.salePriceStr.trim() === "" ? null : Number(state.salePriceStr);
+    const listPrice = state.listPriceStr.trim() === "" ? null : Number(state.listPriceStr);
 
     try {
       const res = await fetch(`/api/admin/variants/${row.variantId}`, {
@@ -98,47 +96,41 @@ function ProductRowEditor({ row }: { row: AdminProductRow }) {
 
   return (
     <tr className={state.isActive ? "hover:bg-slate-50" : "bg-slate-100/70 opacity-75"}>
-      <td className="py-3 px-3 align-top">
+      <td className="px-3 py-3 align-top">
         <div className="font-mono font-bold text-slate-900">{row.skuCode}</div>
         <Link
           href={`/products/${encodeURIComponent(row.productSlug)}`}
           target="_blank"
-          className="text-slate-800 font-semibold hover:text-red-700 hover:underline block"
+          className="block font-semibold text-slate-800 hover:text-red-700 hover:underline"
         >
           {row.productName}
         </Link>
-        {row.variantName && (
-          <div className="text-[11px] text-slate-500">{row.variantName}</div>
-        )}
+        {row.variantName && <div className="text-[11px] text-slate-500">{row.variantName}</div>}
         {row.editions.length > 0 && (
-          <div className="text-[10px] text-slate-400 mt-0.5">
-            {row.editions.join(" / ")}
-          </div>
+          <div className="mt-0.5 text-[10px] text-slate-400">{row.editions.join(" / ")}</div>
         )}
       </td>
 
-      <td className="py-3 px-2 align-top whitespace-nowrap">
+      <td className="px-2 py-3 align-top whitespace-nowrap">
         <button
           type="button"
           disabled={state.saving}
           onClick={handleToggleActive}
           className={
             state.isActive
-              ? "px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
-              : "px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-200 text-slate-600 hover:bg-slate-300"
+              ? "rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-200"
+              : "rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-300"
           }
         >
           {state.isActive ? "上架中" : "已下架"}
         </button>
       </td>
 
-      <td className="py-3 px-2 align-top">
+      <td className="px-2 py-3 align-top">
         <select
           value={state.status}
-          onChange={(e) =>
-            setState((s) => ({ ...s, status: e.target.value as VariantStatus }))
-          }
-          className="px-2 py-1 rounded border border-slate-300 bg-white text-xs"
+          onChange={(e) => setState((s) => ({ ...s, status: e.target.value as VariantStatus }))}
+          className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
         >
           <option value="active">供應中</option>
           <option value="clearance">售完為止</option>
@@ -147,74 +139,64 @@ function ProductRowEditor({ row }: { row: AdminProductRow }) {
         </select>
       </td>
 
-      <td className="py-3 px-2 align-top">
+      <td className="px-2 py-3 align-top">
         <input
           type="number"
           min={0}
           step="1"
           placeholder="空白=需詢價"
           value={state.salePriceStr}
-          onChange={(e) =>
-            setState((s) => ({ ...s, salePriceStr: e.target.value }))
-          }
-          className="w-24 px-2 py-1 rounded border border-slate-300 text-right text-xs"
+          onChange={(e) => setState((s) => ({ ...s, salePriceStr: e.target.value }))}
+          className="w-24 rounded border border-slate-300 px-2 py-1 text-right text-xs"
         />
       </td>
 
-      <td className="py-3 px-2 align-top">
+      <td className="px-2 py-3 align-top">
         <input
           type="number"
           min={0}
           step="1"
           placeholder="定價"
           value={state.listPriceStr}
-          onChange={(e) =>
-            setState((s) => ({ ...s, listPriceStr: e.target.value }))
-          }
-          className="w-24 px-2 py-1 rounded border border-slate-300 text-right text-xs"
+          onChange={(e) => setState((s) => ({ ...s, listPriceStr: e.target.value }))}
+          className="w-24 rounded border border-slate-300 px-2 py-1 text-right text-xs"
         />
       </td>
 
-      <td className="py-3 px-2 align-top text-center">
+      <td className="px-2 py-3 text-center align-top">
         <input
           type="checkbox"
           checked={state.isDiscountEligible}
-          onChange={(e) =>
-            setState((s) => ({ ...s, isDiscountEligible: e.target.checked }))
-          }
+          onChange={(e) => setState((s) => ({ ...s, isDiscountEligible: e.target.checked }))}
           aria-label="適用滿額折扣"
-          className="w-4 h-4 accent-red-700"
+          className="h-4 w-4 accent-red-700"
         />
       </td>
 
-      <td className="py-3 px-2 align-top">
+      <td className="px-2 py-3 align-top">
         <input
           type="text"
           value={state.notes}
           onChange={(e) => setState((s) => ({ ...s, notes: e.target.value }))}
           placeholder="注意事項／備註"
-          className="w-44 px-2 py-1 rounded border border-slate-300 text-xs"
+          className="w-44 rounded border border-slate-300 px-2 py-1 text-xs"
         />
       </td>
 
-      <td className="py-3 px-3 align-top text-right whitespace-nowrap">
+      <td className="px-3 py-3 text-right align-top whitespace-nowrap">
         <button
           type="button"
           disabled={state.saving}
           onClick={handleSaveVariant}
-          className="px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 disabled:opacity-50 text-white text-xs font-bold"
+          className="rounded-lg bg-red-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-800 disabled:opacity-50"
         >
           {state.saving ? "…" : "儲存"}
         </button>
         {state.message && (
-          <div className="text-[11px] text-emerald-700 font-semibold mt-1">
-            ✓ {state.message}
-          </div>
+          <div className="mt-1 text-[11px] font-semibold text-emerald-700">✓ {state.message}</div>
         )}
         {state.error && (
-          <div className="text-[11px] text-rose-700 font-semibold mt-1">
-            {state.error}
-          </div>
+          <div className="mt-1 text-[11px] font-semibold text-rose-700">{state.error}</div>
         )}
       </td>
     </tr>
@@ -224,24 +206,22 @@ function ProductRowEditor({ row }: { row: AdminProductRow }) {
 export function AdminProductsTable({ rows }: { rows: AdminProductRow[] }) {
   if (rows.length === 0) {
     return (
-      <div className="p-12 text-center text-sm text-slate-500">
-        找不到符合條件的商品規格。
-      </div>
+      <div className="p-12 text-center text-sm text-slate-500">找不到符合條件的商品規格。</div>
     );
   }
 
   return (
-    <table className="w-full text-xs text-left border-collapse">
+    <table className="w-full border-collapse text-left text-xs">
       <thead>
-        <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-          <th className="py-3 px-3">貨號／品名／期別</th>
-          <th className="py-3 px-2">上下架</th>
-          <th className="py-3 px-2">規格狀態</th>
-          <th className="py-3 px-2 text-right">售價 (空白=詢價)</th>
-          <th className="py-3 px-2 text-right">定價</th>
-          <th className="py-3 px-2 text-center">滿額折</th>
-          <th className="py-3 px-2">備註</th>
-          <th className="py-3 px-3 text-right">操作</th>
+        <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+          <th className="px-3 py-3">貨號／品名／期別</th>
+          <th className="px-2 py-3">上下架</th>
+          <th className="px-2 py-3">規格狀態</th>
+          <th className="px-2 py-3 text-right">售價 (空白=詢價)</th>
+          <th className="px-2 py-3 text-right">定價</th>
+          <th className="px-2 py-3 text-center">滿額折</th>
+          <th className="px-2 py-3">備註</th>
+          <th className="px-3 py-3 text-right">操作</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-slate-100">

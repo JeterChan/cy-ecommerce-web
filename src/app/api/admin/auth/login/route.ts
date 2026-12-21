@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
-import {
-  authenticateStaff,
-  createSessionToken,
-  setAdminSessionCookie,
-} from "@/lib/admin-auth";
+import { authenticateStaff, createSessionToken, setAdminSessionCookie } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,16 +14,9 @@ export async function POST(request: NextRequest) {
   }
 
   const db = getDb();
-  const staff = await authenticateStaff(
-    db,
-    body.email ?? "",
-    body.password ?? "",
-  );
+  const staff = await authenticateStaff(db, body.email ?? "", body.password ?? "");
   if (!staff) {
-    return NextResponse.json(
-      { error: "帳號或密碼錯誤，請重新確認" },
-      { status: 401 },
-    );
+    return NextResponse.json({ error: "帳號或密碼錯誤，請重新確認" }, { status: 401 });
   }
 
   const token = createSessionToken(staff);

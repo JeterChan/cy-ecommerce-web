@@ -22,9 +22,12 @@ describe("Media Asset serving route (seam: GET /api/media/[...path])", () => {
   });
 
   it("serves an existing cropped JPEG image with image/jpeg content-type", async () => {
-    const res = await GET(new Request("http://localhost/api/media/2026_春節/cropped_images/01_A-04.jpg"), {
-      params: Promise.resolve({ path: ["2026_春節", "cropped_images", "01_A-04.jpg"] }),
-    });
+    const res = await GET(
+      new Request("http://localhost/api/media/2026_春節/cropped_images/01_A-04.jpg"),
+      {
+        params: Promise.resolve({ path: ["2026_春節", "cropped_images", "01_A-04.jpg"] }),
+      },
+    );
 
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/jpeg");

@@ -18,9 +18,7 @@ interface AdminProductsPageProps {
   }>;
 }
 
-export default async function AdminProductsPage({
-  searchParams,
-}: AdminProductsPageProps) {
+export default async function AdminProductsPage({ searchParams }: AdminProductsPageProps) {
   const session = await getAdminSessionFromCookies();
   if (!session) {
     redirect("/admin/login");
@@ -30,8 +28,7 @@ export default async function AdminProductsPage({
   const q = sp.q?.trim() || "";
   const edition = sp.edition || "all";
   const status = sp.status || "all";
-  const active =
-    sp.active === "active" || sp.active === "inactive" ? sp.active : "all";
+  const active = sp.active === "active" || sp.active === "inactive" ? sp.active : "all";
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
 
   const db = getDb();
@@ -56,15 +53,13 @@ export default async function AdminProductsPage({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="flex min-h-screen flex-col bg-slate-50">
       <AdminHeader staffName={session.name} />
 
-      <main className="max-w-7xl w-full mx-auto px-4 py-6 space-y-5 flex-1">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-6">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">
-            商品與 Variant 管理
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="text-xl font-bold text-slate-900">商品與 Variant 管理</h1>
+          <p className="mt-0.5 text-xs text-slate-500">
             即時切換商品上下架、調整售價／定價（清空即轉為需詢價）、修改供應狀態與滿額折扣資格（共{" "}
             {data.total.toLocaleString()} 筆規格）
           </p>
@@ -74,29 +69,25 @@ export default async function AdminProductsPage({
         <form
           action="/admin/products"
           method="GET"
-          className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-end gap-3 text-xs"
+          className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 text-xs"
         >
-          <div className="flex-1 min-w-52">
-            <label className="block font-semibold text-slate-600 mb-1">
-              貨號／品名搜尋
-            </label>
+          <div className="min-w-52 flex-1">
+            <label className="mb-1 block font-semibold text-slate-600">貨號／品名搜尋</label>
             <input
               type="search"
               name="q"
               defaultValue={q}
               placeholder="輸入貨號或商品名稱…"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2"
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-600 mb-1">
-              EDM 期別
-            </label>
+            <label className="mb-1 block font-semibold text-slate-600">EDM 期別</label>
             <select
               name="edition"
               defaultValue={edition}
-              className="px-3 py-2 rounded-lg border border-slate-300 bg-white"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2"
             >
               <option value="all">全部期別</option>
               {data.editions.map((ed) => (
@@ -108,13 +99,11 @@ export default async function AdminProductsPage({
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-600 mb-1">
-              規格狀態
-            </label>
+            <label className="mb-1 block font-semibold text-slate-600">規格狀態</label>
             <select
               name="status"
               defaultValue={status}
-              className="px-3 py-2 rounded-lg border border-slate-300 bg-white"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2"
             >
               <option value="all">全部狀態</option>
               <option value="active">供應中</option>
@@ -125,13 +114,11 @@ export default async function AdminProductsPage({
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-600 mb-1">
-              上下架
-            </label>
+            <label className="mb-1 block font-semibold text-slate-600">上下架</label>
             <select
               name="active"
               defaultValue={active}
-              className="px-3 py-2 rounded-lg border border-slate-300 bg-white"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2"
             >
               <option value="all">全部</option>
               <option value="active">僅上架中</option>
@@ -141,7 +128,7 @@ export default async function AdminProductsPage({
 
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold"
+            className="rounded-lg bg-slate-900 px-4 py-2 font-bold text-white hover:bg-slate-800"
           >
             篩選
           </button>
@@ -149,14 +136,14 @@ export default async function AdminProductsPage({
           {(q || edition !== "all" || status !== "all" || active !== "all") && (
             <Link
               href="/admin/products"
-              className="px-3 py-2 text-red-700 font-semibold hover:underline"
+              className="px-3 py-2 font-semibold text-red-700 hover:underline"
             >
               清除篩選
             </Link>
           )}
         </form>
 
-        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <AdminProductsTable rows={data.items} />
         </div>
 
@@ -165,19 +152,18 @@ export default async function AdminProductsPage({
             {data.page > 1 && (
               <Link
                 href={buildUrl(data.page - 1)}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-50"
               >
                 ← 上一頁
               </Link>
             )}
             <span className="text-slate-600">
-              第 {data.page} / {data.totalPages} 頁（共{" "}
-              {data.total.toLocaleString()} 筆）
+              第 {data.page} / {data.totalPages} 頁（共 {data.total.toLocaleString()} 筆）
             </span>
             {data.page < data.totalPages && (
               <Link
                 href={buildUrl(data.page + 1)}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-50"
               >
                 下一頁 →
               </Link>

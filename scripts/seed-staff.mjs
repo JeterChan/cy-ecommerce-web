@@ -80,9 +80,7 @@ async function main() {
       `,
       [email, passwordHash, name],
     );
-    console.log(
-      `✓ 已建立／重設業主帳號：${rows[0].email}（${rows[0].name}，id=${rows[0].id}）`,
-    );
+    console.log(`✓ 已建立／重設業主帳號：${rows[0].email}（${rows[0].name}，id=${rows[0].id}）`);
   } finally {
     await pool.end();
   }

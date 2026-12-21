@@ -96,29 +96,21 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   const pageNumbers = buildPageRange(catalog.page, catalog.totalPages);
   const hasAnyFilter =
-    Boolean(q) ||
-    edition !== "all" ||
-    category !== "all" ||
-    activeTags.length > 0 ||
-    unpricedOnly;
+    Boolean(q) || edition !== "all" || category !== "all" || activeTags.length > 0 || unpricedOnly;
 
   const attributeTags = filters.tags.filter((t) => t.tagGroup !== "festival");
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
-          <Link href="/" className="flex items-center gap-2.5 mr-2 shrink-0">
-            <div className="w-9 h-9 rounded-lg bg-red-700 text-white font-black flex items-center justify-center">
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white shadow-xs">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
+          <Link href="/" className="mr-2 flex shrink-0 items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-700 font-black text-white">
               駿
             </div>
             <div>
-              <div className="font-bold text-slate-900 leading-tight">
-                駿英企業社 B2B 商品目錄
-              </div>
-              <div className="text-[11px] text-slate-500">
-                LINE @066bmnnh｜訂購滿萬 96 折起
-              </div>
+              <div className="leading-tight font-bold text-slate-900">駿英企業社 B2B 商品目錄</div>
+              <div className="text-[11px] text-slate-500">LINE @066bmnnh｜訂購滿萬 96 折起</div>
             </div>
           </Link>
 
@@ -131,8 +123,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         </div>
 
         {/* Catalog Edition Tabs */}
-        <div className="bg-slate-100 border-t border-slate-200">
-          <div className="max-w-7xl mx-auto px-4 flex gap-1.5 overflow-x-auto py-1.5">
+        <div className="border-t border-slate-200 bg-slate-100">
+          <div className="mx-auto flex max-w-7xl gap-1.5 overflow-x-auto px-4 py-1.5">
             <Link
               href={buildUrl(currentParams, {
                 edition: "all",
@@ -141,8 +133,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               })}
               className={
                 edition === "all"
-                  ? "px-3.5 py-1.5 rounded-md text-xs font-bold whitespace-nowrap bg-red-700 text-white shadow-xs"
-                  : "px-3.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap text-slate-700 hover:bg-white"
+                  ? "rounded-md bg-red-700 px-3.5 py-1.5 text-xs font-bold whitespace-nowrap text-white shadow-xs"
+                  : "rounded-md px-3.5 py-1.5 text-xs font-medium whitespace-nowrap text-slate-700 hover:bg-white"
               }
             >
               全部期別
@@ -157,8 +149,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 })}
                 className={
                   edition === ed.code
-                    ? "px-3.5 py-1.5 rounded-md text-xs font-bold whitespace-nowrap bg-red-700 text-white shadow-xs"
-                    : "px-3.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap text-slate-700 hover:bg-white"
+                    ? "rounded-md bg-red-700 px-3.5 py-1.5 text-xs font-bold whitespace-nowrap text-white shadow-xs"
+                    : "rounded-md px-3.5 py-1.5 text-xs font-medium whitespace-nowrap text-slate-700 hover:bg-white"
                 }
               >
                 {ed.title}
@@ -168,11 +160,11 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         </div>
       </header>
 
-      <div className="max-w-7xl w-full mx-auto px-4 py-6 flex gap-6 items-start flex-1">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 items-start gap-6 px-4 py-6">
         {/* Left Sidebar: Attribute Tags + Category Tree */}
-        <aside className="w-64 shrink-0 hidden md:block space-y-4 sticky top-32">
-          <div className="bg-white rounded-xl border border-slate-200 p-4">
-            <h2 className="font-bold text-xs uppercase tracking-wider text-slate-500 mb-2.5">
+        <aside className="sticky top-32 hidden w-64 shrink-0 space-y-4 md:block">
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <h2 className="mb-2.5 text-xs font-bold tracking-wider text-slate-500 uppercase">
               屬性快速篩選
             </h2>
             <div className="space-y-1.5 text-sm">
@@ -187,8 +179,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                     href={buildUrl(currentParams, { tags: nextTags, page: 1 })}
                     className={
                       isSelected
-                        ? "flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-red-50 text-red-700 font-semibold"
-                        : "flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-slate-50 text-slate-700"
+                        ? "flex items-center gap-2 rounded-md bg-red-50 px-2.5 py-1.5 font-semibold text-red-700"
+                        : "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50"
                     }
                   >
                     <span>{isSelected ? "☑" : "☐"}</span>
@@ -204,8 +196,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 })}
                 className={
                   unpricedOnly
-                    ? "flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-amber-50 text-amber-800 font-semibold"
-                    : "flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-slate-50 text-slate-700"
+                    ? "flex items-center gap-2 rounded-md bg-amber-50 px-2.5 py-1.5 font-semibold text-amber-800"
+                    : "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50"
                 }
               >
                 <span>{unpricedOnly ? "☑" : "☐"}</span>
@@ -214,17 +206,17 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-4">
-            <h2 className="font-bold text-xs uppercase tracking-wider text-slate-500 mb-2.5">
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <h2 className="mb-2.5 text-xs font-bold tracking-wider text-slate-500 uppercase">
               商品分類（{filters.categories.length}）
             </h2>
-            <div className="space-y-1 max-h-[55vh] overflow-y-auto text-sm pr-1">
+            <div className="max-h-[55vh] space-y-1 overflow-y-auto pr-1 text-sm">
               <Link
                 href={buildUrl(currentParams, { category: "all", page: 1 })}
                 className={
                   category === "all"
-                    ? "block px-2.5 py-1.5 rounded-md bg-red-50 text-red-700 font-bold"
-                    : "block px-2.5 py-1.5 rounded-md hover:bg-slate-50 text-slate-700"
+                    ? "block rounded-md bg-red-50 px-2.5 py-1.5 font-bold text-red-700"
+                    : "block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50"
                 }
               >
                 全部分類
@@ -235,16 +227,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                   href={buildUrl(currentParams, { category: cat.slug, page: 1 })}
                   className={
                     category === cat.slug
-                      ? "flex items-center justify-between px-2.5 py-1.5 rounded-md bg-red-50 text-red-700 font-bold"
-                      : "flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-slate-50 text-slate-700"
+                      ? "flex items-center justify-between rounded-md bg-red-50 px-2.5 py-1.5 font-bold text-red-700"
+                      : "flex items-center justify-between rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-50"
                   }
                 >
-                  <span className="truncate pr-2">
-                    {cat.parentId ? `└ ${cat.name}` : cat.name}
-                  </span>
-                  <span className="text-xs text-slate-400 shrink-0">
-                    {cat.productCount}
-                  </span>
+                  <span className="truncate pr-2">{cat.parentId ? `└ ${cat.name}` : cat.name}</span>
+                  <span className="shrink-0 text-xs text-slate-400">{cat.productCount}</span>
                 </Link>
               ))}
             </div>
@@ -252,51 +240,44 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         </aside>
 
         {/* Main Product Grid */}
-        <main className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4 text-sm text-slate-600">
+        <main className="min-w-0 flex-1">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
             <div>
               符合條件共{" "}
-              <span className="font-bold text-slate-900">
-                {catalog.total.toLocaleString()}
-              </span>{" "}
+              <span className="font-bold text-slate-900">{catalog.total.toLocaleString()}</span>{" "}
               項（第 <span className="font-bold text-slate-900">{catalog.page}</span> /{" "}
               {catalog.totalPages} 頁，每頁 20 筆）
             </div>
             {hasAnyFilter && (
-              <Link
-                href="/"
-                className="text-xs font-semibold text-red-700 hover:underline"
-              >
+              <Link href="/" className="text-xs font-semibold text-red-700 hover:underline">
                 ✕ 清除全部篩選
               </Link>
             )}
           </div>
 
           {catalog.items.length === 0 ? (
-            <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-500">
-              <div className="text-base font-semibold text-slate-700 mb-1">
+            <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-slate-500">
+              <div className="mb-1 text-base font-semibold text-slate-700">
                 找不到符合條件的商品
               </div>
-              <p className="text-sm mb-4">
-                請嘗試更換貨號／關鍵字，或清除部分分類與標籤條件。
-              </p>
+              <p className="mb-4 text-sm">請嘗試更換貨號／關鍵字，或清除部分分類與標籤條件。</p>
               <Link
                 href="/"
-                className="inline-block px-4 py-2 rounded-lg bg-red-700 text-white text-sm font-semibold"
+                className="inline-block rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white"
               >
                 返回全部商品
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {catalog.items.map((item) => (
                 <article
                   key={item.variantId}
-                  className="bg-white rounded-xl border border-slate-200 hover:shadow-md transition flex flex-col overflow-hidden"
+                  className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:shadow-md"
                 >
                   <Link
                     href={`/products/${encodeURIComponent(item.slug)}`}
-                    className="relative aspect-square bg-slate-50 p-2 flex items-center justify-center border-b border-slate-100"
+                    className="relative flex aspect-square items-center justify-center border-b border-slate-100 bg-slate-50 p-2"
                   >
                     {item.mediaUrl ? (
                       <img
@@ -308,22 +289,22 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                     ) : (
                       <span className="text-xs text-slate-400">無商品圖</span>
                     )}
-                    <span className="absolute top-2 left-2 text-[10px] font-mono bg-slate-900/85 text-white px-1.5 py-0.5 rounded">
+                    <span className="absolute top-2 left-2 rounded bg-slate-900/85 px-1.5 py-0.5 font-mono text-[10px] text-white">
                       {item.skuCode}
                     </span>
                     {item.status === "clearance" && (
-                      <span className="absolute top-2 right-2 text-[10px] bg-amber-500 text-white font-bold px-1.5 py-0.5 rounded">
+                      <span className="absolute top-2 right-2 rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
                         售完為止
                       </span>
                     )}
                   </Link>
 
-                  <div className="p-3 flex-1 flex flex-col">
-                    <div className="text-[11px] text-slate-400 mb-0.5 truncate">
+                  <div className="flex flex-1 flex-col p-3">
+                    <div className="mb-0.5 truncate text-[11px] text-slate-400">
                       {item.editionTitle ?? "常態目錄"}
                       {item.pageNumber ? ` · P.${item.pageNumber}` : ""}
                     </div>
-                    <h3 className="font-bold text-sm text-slate-900 line-clamp-2 mb-1">
+                    <h3 className="mb-1 line-clamp-2 text-sm font-bold text-slate-900">
                       <Link
                         href={`/products/${encodeURIComponent(item.slug)}`}
                         className="hover:text-red-700 hover:underline"
@@ -331,14 +312,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                         {item.name}
                       </Link>
                     </h3>
-                    <p className="text-xs text-slate-500 line-clamp-2 mb-3 flex-1">
+                    <p className="mb-3 line-clamp-2 flex-1 text-xs text-slate-500">
                       {item.specsText || "—"}
                     </p>
-                    <div className="pt-2 border-t border-slate-100 flex items-baseline justify-between gap-2">
+                    <div className="flex items-baseline justify-between gap-2 border-t border-slate-100 pt-2">
                       {item.salePrice === null ? (
-                        <span className="text-sm font-bold text-amber-700">
-                          需詢價
-                        </span>
+                        <span className="text-sm font-bold text-amber-700">需詢價</span>
                       ) : (
                         <span className="text-sm font-bold text-red-700">
                           ${item.salePrice.toLocaleString()}
@@ -348,7 +327,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                         </span>
                       )}
                       {!item.isDiscountEligible && (
-                        <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
                           不計滿額折
                         </span>
                       )}
@@ -380,17 +359,17 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           {catalog.totalPages > 1 && (
             <nav
               aria-label="商品列表分頁"
-              className="mt-8 flex items-center justify-center gap-1.5 flex-wrap"
+              className="mt-8 flex flex-wrap items-center justify-center gap-1.5"
             >
               {catalog.page > 1 ? (
                 <Link
                   href={buildUrl(currentParams, { page: catalog.page - 1 })}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium"
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50"
                 >
                   ← 上一頁
                 </Link>
               ) : (
-                <span className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-100 text-slate-400 text-sm">
+                <span className="rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-sm text-slate-400">
                   ← 上一頁
                 </span>
               )}
@@ -399,13 +378,11 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 <>
                   <Link
                     href={buildUrl(currentParams, { page: 1 })}
-                    className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm"
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
                   >
                     1
                   </Link>
-                  {pageNumbers[0] > 2 && (
-                    <span className="px-1.5 text-slate-400">…</span>
-                  )}
+                  {pageNumbers[0] > 2 && <span className="px-1.5 text-slate-400">…</span>}
                 </>
               )}
 
@@ -416,8 +393,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                   aria-current={p === catalog.page ? "page" : undefined}
                   className={
                     p === catalog.page
-                      ? "px-3 py-1.5 rounded-lg bg-red-700 text-white font-bold text-sm"
-                      : "px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm"
+                      ? "rounded-lg bg-red-700 px-3 py-1.5 text-sm font-bold text-white"
+                      : "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
                   }
                 >
                   {p}
@@ -431,7 +408,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                   )}
                   <Link
                     href={buildUrl(currentParams, { page: catalog.totalPages })}
-                    className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm"
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50"
                   >
                     {catalog.totalPages}
                   </Link>
@@ -441,12 +418,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               {catalog.page < catalog.totalPages ? (
                 <Link
                   href={buildUrl(currentParams, { page: catalog.page + 1 })}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium"
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50"
                 >
                   下一頁 →
                 </Link>
               ) : (
-                <span className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-100 text-slate-400 text-sm">
+                <span className="rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-sm text-slate-400">
                   下一頁 →
                 </span>
               )}
@@ -456,11 +433,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       </div>
 
       <footer className="mt-auto border-t border-slate-200 bg-white">
-        <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-600">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 py-6 text-xs text-slate-600 sm:flex-row sm:items-center">
           <div className="space-y-1">
-            <div className="font-bold text-slate-900 text-sm">
-              {COMPANY_INFO.name}
-            </div>
+            <div className="text-sm font-bold text-slate-900">{COMPANY_INFO.name}</div>
             <div>
               TEL：{COMPANY_INFO.phones.join("、")}｜FAX：{COMPANY_INFO.fax}
             </div>
@@ -471,7 +446,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               href={COMPANY_INFO.lineOfficialUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+              className="rounded-lg bg-emerald-600 px-3.5 py-2 font-bold text-white hover:bg-emerald-700"
             >
               LINE 官方帳號 {COMPANY_INFO.lineOfficialId}
             </a>

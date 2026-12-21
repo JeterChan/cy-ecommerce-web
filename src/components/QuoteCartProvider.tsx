@@ -1,33 +1,19 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { calculateQuoteTotals, type QuoteTotals } from "@/lib/quote-pricing";
+import {
+  addCartItem,
+  parseStoredQuoteDraft,
+  removeCartItem,
+  updateCartItemCustomRequest,
+  updateCartItemQuantity,
+  type AddableQuoteItem,
+  type QuoteDraftItem,
+} from "@/lib/quote-cart";
 import { QuoteDrawer } from "@/components/QuoteDrawer";
 
-export interface QuoteDraftItem {
-  variantId: string;
-  productSlug: string;
-  skuCode: string;
-  productName: string;
-  variantName: string;
-  unit: string;
-  salePrice: number | null;
-  isDiscountEligible: boolean;
-  isOversizeShipping: boolean;
-  minOrderQty: number;
-  mediaUrl: string;
-  quantity: number;
-  customRequest: string;
-}
-
-export type AddableQuoteItem = Omit<QuoteDraftItem, "quantity" | "customRequest">;
+export type { AddableQuoteItem, QuoteDraftItem };
 
 interface QuoteCartContextValue {
   items: QuoteDraftItem[];
@@ -55,14 +41,12 @@ export function QuoteCartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          setItems(parsed);
-        }
+      const parsed = parseStoredQuoteDraft(raw);
+      if (parsed.length > 0) {
+        setItems(parsed);
       }
     } catch {
-      // Ignore malformed storage
+      // Ignore storage access errors
     } finally {
       setHydrated(true);
     }
@@ -81,45 +65,19 @@ export function QuoteCartProvider({ children }: { children: React.ReactNode }) {
   const closeDrawer = useCallback(() => setIsOpen(false), []);
 
   const addItem = useCallback((item: AddableQuoteItem, qty?: number) => {
-    const minQty = Math.max(1, item.minOrderQty || 1);
-    const addQty = Math.max(minQty, Math.floor(qty ?? minQty));
-
-    setItems((prev) => {
-      const existing = prev.find((i) => i.variantId === item.variantId);
-      if (existing) {
-        return prev.map((i) =>
-          i.variantId === item.variantId
-            ? { ...i, quantity: i.quantity + (qty ? Math.max(1, Math.floor(qty)) : 1) }
-            : i,
-        );
-      }
-      return [...prev, { ...item, minOrderQty: minQty, quantity: addQty, customRequest: "" }];
-    });
+    setItems((prev) => addCartItem(prev, item, qty));
   }, []);
 
   const updateQuantity = useCallback((variantId: string, qty: number) => {
-    setItems((prev) =>
-      prev.map((i) => {
-        if (i.variantId !== variantId) return i;
-        const nextQty = Math.max(i.minOrderQty, Math.floor(qty || i.minOrderQty));
-        return { ...i, quantity: nextQty };
-      }),
-    );
+    setItems((prev) => updateCartItemQuantity(prev, variantId, qty));
   }, []);
 
-  const updateCustomRequest = useCallback(
-    (variantId: string, customRequest: string) => {
-      setItems((prev) =>
-        prev.map((i) =>
-          i.variantId === variantId ? { ...i, customRequest } : i,
-        ),
-      );
-    },
-    [],
-  );
+  const updateCustomRequest = useCallback((variantId: string, customRequest: string) => {
+    setItems((prev) => updateCartItemCustomRequest(prev, variantId, customRequest));
+  }, []);
 
   const removeItem = useCallback((variantId: string) => {
-    setItems((prev) => prev.filter((i) => i.variantId !== variantId));
+    setItems((prev) => removeCartItem(prev, variantId));
   }, []);
 
   const clearCart = useCallback(() => {

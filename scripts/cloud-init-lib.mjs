@@ -38,12 +38,8 @@ export function resolveR2SyncConfig(env = process.env) {
     );
   }
 
-  const publicBaseUrl = stripTrailingSlash(
-    (env.R2_PUBLIC_BASE_URL ?? "").trim(),
-  );
-  const localRoot = (
-    env.MEDIA_LOCAL_ROOT ?? "/Users/jeterchan/Desktop/駿英EDM"
-  ).trim();
+  const publicBaseUrl = stripTrailingSlash((env.R2_PUBLIC_BASE_URL ?? "").trim());
+  const localRoot = (env.MEDIA_LOCAL_ROOT ?? "/Users/jeterchan/Desktop/駿英EDM").trim();
 
   return {
     bucketName,

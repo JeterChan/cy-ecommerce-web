@@ -16,12 +16,8 @@ const STATUS_LABELS: Record<
 };
 
 export function ProductDetailView({ product }: { product: ProductDetail }) {
-  const [selectedVariantId, setSelectedVariantId] = useState<string>(
-    product.variants[0]?.id ?? "",
-  );
-  const [selectedMediaId, setSelectedMediaId] = useState<string>(
-    product.media[0]?.id ?? "",
-  );
+  const [selectedVariantId, setSelectedVariantId] = useState<string>(product.variants[0]?.id ?? "");
+  const [selectedMediaId, setSelectedMediaId] = useState<string>(product.media[0]?.id ?? "");
   const [qty, setQty] = useState<number>(product.variants[0]?.minOrderQty ?? 1);
 
   const activeVariant =
@@ -65,9 +61,12 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
     : [];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6">
+    <div className="mx-auto max-w-6xl px-4 py-6">
       {/* Breadcrumb */}
-      <nav aria-label="麵包屑導覽" className="text-xs text-slate-500 mb-5 flex flex-wrap items-center gap-1.5">
+      <nav
+        aria-label="麵包屑導覽"
+        className="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500"
+      >
         <Link href="/" className="hover:text-red-700 hover:underline">
           首頁目錄
         </Link>
@@ -83,13 +82,13 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
           </>
         )}
         <span>/</span>
-        <span className="text-slate-700 font-medium">{product.name}</span>
+        <span className="font-medium text-slate-700">{product.name}</span>
       </nav>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 gap-8 rounded-2xl border border-slate-200 bg-white p-5 md:p-8 lg:grid-cols-12">
         {/* Media Asset Gallery */}
-        <div className="lg:col-span-5 space-y-3">
-          <div className="aspect-square rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center p-4 overflow-hidden">
+        <div className="space-y-3 lg:col-span-5">
+          <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-4">
             {activeMedia ? (
               <img
                 src={activeMedia.url}
@@ -112,8 +111,8 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
                     onClick={() => setSelectedMediaId(m.id)}
                     className={
                       isSelected
-                        ? "w-16 h-16 shrink-0 rounded-lg border-2 border-red-700 bg-slate-50 p-1 flex items-center justify-center"
-                        : "w-16 h-16 shrink-0 rounded-lg border border-slate-200 bg-slate-50 p-1 flex items-center justify-center hover:border-slate-400"
+                        ? "flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border-2 border-red-700 bg-slate-50 p-1"
+                        : "flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 p-1 hover:border-slate-400"
                     }
                   >
                     <img
@@ -129,14 +128,14 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
         </div>
 
         {/* Product Info & Variant Selector */}
-        <div className="lg:col-span-7 flex flex-col">
+        <div className="flex flex-col lg:col-span-7">
           {/* Categories & Tags */}
-          <div className="flex flex-wrap gap-1.5 mb-2">
+          <div className="mb-2 flex flex-wrap gap-1.5">
             {product.categories.map((cat) => (
               <Link
                 key={cat.id}
                 href={`/?category=${encodeURIComponent(cat.slug)}`}
-                className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700 hover:bg-red-50 hover:text-red-700"
+                className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700 hover:bg-red-50 hover:text-red-700"
               >
                 {cat.name}
               </Link>
@@ -145,49 +144,41 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
               <Link
                 key={tag.id}
                 href={`/?tags=${encodeURIComponent(tag.slug)}`}
-                className="text-xs px-2 py-0.5 rounded bg-red-50 text-red-700"
+                className="rounded bg-red-50 px-2 py-0.5 text-xs text-red-700"
               >
                 #{tag.name}
               </Link>
             ))}
           </div>
 
-          <h1 className="text-2xl font-bold text-slate-900 leading-snug">
-            {product.name}
-          </h1>
-          {product.subtitle && (
-            <p className="text-sm text-slate-500 mt-1">{product.subtitle}</p>
-          )}
+          <h1 className="text-2xl leading-snug font-bold text-slate-900">{product.name}</h1>
+          {product.subtitle && <p className="mt-1 text-sm text-slate-500">{product.subtitle}</p>}
 
           {activeVariant && (
             <>
               {/* Active Variant SKU & Status */}
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs bg-slate-900 text-white px-2 py-1 rounded">
+                <span className="rounded bg-slate-900 px-2 py-1 font-mono text-xs text-white">
                   貨號 {activeVariant.skuCode}
                 </span>
                 <span
-                  className={`text-xs font-semibold px-2 py-0.5 rounded border ${
+                  className={`rounded border px-2 py-0.5 text-xs font-semibold ${
                     STATUS_LABELS[activeVariant.status].className
                   }`}
                 >
                   {STATUS_LABELS[activeVariant.status].label}
                 </span>
                 {activeVariant.variantName && (
-                  <span className="text-xs text-slate-600">
-                    規格：{activeVariant.variantName}
-                  </span>
+                  <span className="text-xs text-slate-600">規格：{activeVariant.variantName}</span>
                 )}
               </div>
 
               {/* Price Block */}
-              <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
                 {activeVariant.salePrice === null ? (
                   <div>
-                    <div className="text-xl font-bold text-amber-700">
-                      需詢價（未標價）
-                    </div>
-                    <p className="text-xs text-slate-600 mt-1">
+                    <div className="text-xl font-bold text-amber-700">需詢價（未標價）</div>
+                    <p className="mt-1 text-xs text-slate-600">
                       此規格價格未公開，加入詢價單送出後由駿英業主人工補價並回覆正式報價單。
                     </p>
                   </div>
@@ -195,7 +186,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
                   <div className="flex flex-wrap items-baseline gap-3">
                     <div className="text-2xl font-black text-red-700">
                       NT$ {activeVariant.salePrice.toLocaleString()}
-                      <span className="text-sm font-normal text-slate-500 ml-1">
+                      <span className="ml-1 text-sm font-normal text-slate-500">
                         / {activeVariant.unit}
                       </span>
                     </div>
@@ -223,7 +214,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
                 activeVariant.status === "clearance") && (
                 <div className="mt-4 space-y-2">
                   {activeVariant.isOversizeShipping && (
-                    <div className="text-xs rounded-lg border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2">
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
                       <strong>超材運費提醒：</strong>
                       此規格長＋寬＋高
                       {dimensionSum !== null ? `（合計 ${dimensionSum} cm）` : ""}
@@ -231,23 +222,23 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
                     </div>
                   )}
                   {!activeVariant.isDiscountEligible && (
-                    <div className="text-xs rounded-lg border border-slate-300 bg-slate-100 text-slate-700 px-3 py-2">
+                    <div className="rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-xs text-slate-700">
                       <strong>折扣排除說明：</strong>
                       此規格（如電器、擴大機、垃圾車或高單價品項）不計入滿額折扣累計金額。
                     </div>
                   )}
                   {activeVariant.isRandomStyle && (
-                    <div className="text-xs rounded-lg border border-sky-200 bg-sky-50 text-sky-900 px-3 py-2">
+                    <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
                       <strong>出貨說明：</strong>本品項採隨機款式出貨，恕不挑款。
                     </div>
                   )}
                   {activeVariant.isMadeToOrder && (
-                    <div className="text-xs rounded-lg border border-purple-200 bg-purple-50 text-purple-900 px-3 py-2">
+                    <div className="rounded-lg border border-purple-200 bg-purple-50 px-3 py-2 text-xs text-purple-900">
                       <strong>訂製商品：</strong>確認正式報價單後方安排製作與交期。
                     </div>
                   )}
                   {activeVariant.status === "clearance" && (
-                    <div className="text-xs rounded-lg border border-amber-200 bg-amber-50 text-amber-900 px-3 py-2">
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
                       <strong>清倉特惠：</strong>數量有限，售完為止。
                     </div>
                   )}
@@ -257,7 +248,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
               {/* Variant Switcher */}
               {product.variants.length > 1 && (
                 <div className="mt-5">
-                  <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+                  <div className="mb-2 text-xs font-bold tracking-wider text-slate-500 uppercase">
                     選擇規格（共 {product.variants.length} 款）
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -270,19 +261,15 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
                           onClick={() => handleSelectVariant(v.id)}
                           className={
                             isSelected
-                              ? "px-3 py-2 rounded-lg border-2 border-red-700 bg-red-50 text-left text-xs"
-                              : "px-3 py-2 rounded-lg border border-slate-200 bg-white hover:border-slate-400 text-left text-xs"
+                              ? "rounded-lg border-2 border-red-700 bg-red-50 px-3 py-2 text-left text-xs"
+                              : "rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs hover:border-slate-400"
                           }
                         >
-                          <div className="font-mono font-bold text-slate-900">
-                            {v.skuCode}
-                          </div>
+                          <div className="font-mono font-bold text-slate-900">{v.skuCode}</div>
                           <div className="text-slate-600">
                             {v.variantName || v.unit}
                             {" · "}
-                            {v.salePrice === null
-                              ? "需詢價"
-                              : `$${v.salePrice.toLocaleString()}`}
+                            {v.salePrice === null ? "需詢價" : `$${v.salePrice.toLocaleString()}`}
                           </div>
                         </button>
                       );
@@ -292,31 +279,21 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
               )}
 
               {/* Full Specifications */}
-              <div className="mt-6 pt-5 border-t border-slate-200">
-                <h2 className="text-sm font-bold text-slate-900 mb-3">
-                  商品規格與詳細資訊
-                </h2>
-                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm">
-                  <div className="flex justify-between sm:block border-b border-slate-100 pb-1.5">
+              <div className="mt-6 border-t border-slate-200 pt-5">
+                <h2 className="mb-3 text-sm font-bold text-slate-900">商品規格與詳細資訊</h2>
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2">
+                  <div className="flex justify-between border-b border-slate-100 pb-1.5 sm:block">
                     <dt className="text-xs text-slate-500">完整規格</dt>
-                    <dd className="text-slate-800 font-medium">
-                      {activeVariant.specsText || "—"}
-                    </dd>
+                    <dd className="font-medium text-slate-800">{activeVariant.specsText || "—"}</dd>
                   </div>
                   {hasDimensions && (
-                    <div className="flex justify-between sm:block border-b border-slate-100 pb-1.5">
+                    <div className="flex justify-between border-b border-slate-100 pb-1.5 sm:block">
                       <dt className="text-xs text-slate-500">包裝／商品尺寸（cm）</dt>
-                      <dd className="text-slate-800 font-medium">
+                      <dd className="font-medium text-slate-800">
                         {[
-                          activeVariant.lengthCm !== null
-                            ? `長 ${activeVariant.lengthCm}`
-                            : null,
-                          activeVariant.widthCm !== null
-                            ? `寬 ${activeVariant.widthCm}`
-                            : null,
-                          activeVariant.heightCm !== null
-                            ? `高 ${activeVariant.heightCm}`
-                            : null,
+                          activeVariant.lengthCm !== null ? `長 ${activeVariant.lengthCm}` : null,
+                          activeVariant.widthCm !== null ? `寬 ${activeVariant.widthCm}` : null,
+                          activeVariant.heightCm !== null ? `高 ${activeVariant.heightCm}` : null,
                         ]
                           .filter(Boolean)
                           .join(" × ")}{" "}
@@ -327,23 +304,23 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
                   {specEntries.map(([key, val]) => (
                     <div
                       key={key}
-                      className="flex justify-between sm:block border-b border-slate-100 pb-1.5"
+                      className="flex justify-between border-b border-slate-100 pb-1.5 sm:block"
                     >
                       <dt className="text-xs text-slate-500">{key}</dt>
-                      <dd className="text-slate-800 font-medium">{String(val)}</dd>
+                      <dd className="font-medium text-slate-800">{String(val)}</dd>
                     </div>
                   ))}
                 </dl>
 
                 {activeVariant.notes && (
-                  <div className="mt-3 text-xs text-slate-600 bg-slate-50 rounded-lg p-3 border border-slate-100">
+                  <div className="mt-3 rounded-lg border border-slate-100 bg-slate-50 p-3 text-xs text-slate-600">
                     <span className="font-semibold text-slate-700">備註：</span>
                     {activeVariant.notes}
                   </div>
                 )}
 
                 {product.description && (
-                  <p className="mt-3 text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                  <p className="mt-3 text-sm leading-relaxed whitespace-pre-line text-slate-700">
                     {product.description}
                   </p>
                 )}
@@ -351,8 +328,8 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
 
               {/* Catalog Edition Appearances */}
               {activeVariant.editions.length > 0 && (
-                <div className="mt-5 pt-4 border-t border-slate-200">
-                  <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+                <div className="mt-5 border-t border-slate-200 pt-4">
+                  <h2 className="mb-2 text-xs font-bold tracking-wider text-slate-500 uppercase">
                     EDM 刊登期別紀錄
                   </h2>
                   <div className="flex flex-wrap gap-2">
@@ -360,7 +337,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
                       <Link
                         key={`${ed.editionCode}-${idx}`}
                         href={`/?edition=${encodeURIComponent(ed.editionCode)}`}
-                        className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:border-red-300 hover:bg-red-50 text-slate-700"
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 hover:border-red-300 hover:bg-red-50"
                       >
                         <span className="font-semibold">{ed.editionTitle}</span>
                         {ed.pageNumber ? ` · P.${ed.pageNumber}` : ""}
@@ -373,19 +350,15 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
               )}
 
               {/* Add to Quote CTA */}
-              <div className="mt-6 pt-5 border-t border-slate-200 space-y-4">
+              <div className="mt-6 space-y-4 border-t border-slate-200 pt-5">
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-semibold text-slate-600">
-                      數量
-                    </span>
+                    <span className="text-xs font-semibold text-slate-600">數量</span>
                     <button
                       type="button"
-                      onClick={() =>
-                        setQty((q) => Math.max(activeVariant.minOrderQty, q - 1))
-                      }
+                      onClick={() => setQty((q) => Math.max(activeVariant.minOrderQty, q - 1))}
                       disabled={qty <= activeVariant.minOrderQty}
-                      className="w-8 h-9 rounded-lg border border-slate-300 text-sm font-bold disabled:opacity-40 hover:bg-slate-50"
+                      className="h-9 w-8 rounded-lg border border-slate-300 text-sm font-bold hover:bg-slate-50 disabled:opacity-40"
                       aria-label="減少數量"
                     >
                       −
@@ -398,18 +371,17 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
                         setQty(
                           Math.max(
                             activeVariant.minOrderQty,
-                            Number.parseInt(e.target.value, 10) ||
-                              activeVariant.minOrderQty,
+                            Number.parseInt(e.target.value, 10) || activeVariant.minOrderQty,
                           ),
                         )
                       }
-                      className="w-16 h-9 text-center text-sm border border-slate-300 rounded-lg"
+                      className="h-9 w-16 rounded-lg border border-slate-300 text-center text-sm"
                       aria-label="加入詢價數量"
                     />
                     <button
                       type="button"
                       onClick={() => setQty((q) => q + 1)}
-                      className="w-8 h-9 rounded-lg border border-slate-300 text-sm font-bold hover:bg-slate-50"
+                      className="h-9 w-8 rounded-lg border border-slate-300 text-sm font-bold hover:bg-slate-50"
                       aria-label="增加數量"
                     >
                       +
@@ -438,15 +410,13 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
                 <div className="flex flex-wrap items-center gap-3">
                   <Link
                     href="/"
-                    className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
                   >
                     ← 返回商品目錄
                   </Link>
                   <div className="text-xs text-slate-500">
                     LINE 官方帳號：
-                    <span className="font-mono font-semibold text-slate-700">
-                      @066bmnnh
-                    </span>
+                    <span className="font-mono font-semibold text-slate-700">@066bmnnh</span>
                   </div>
                 </div>
               </div>

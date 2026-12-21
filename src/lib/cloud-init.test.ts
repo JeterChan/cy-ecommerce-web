@@ -32,9 +32,9 @@ describe("Cloud DB init & R2 sync script seams (Seam 4)", () => {
 
   it("throws a clear error when R2 sync required settings are missing", () => {
     expect(() => resolveR2SyncConfig({})).toThrow(/R2_BUCKET_NAME/);
-    expect(() =>
-      resolveR2SyncConfig({ R2_BUCKET_NAME: "cy-ecommerce-web-staging-media" }),
-    ).toThrow(/R2_S3_ENDPOINT/);
+    expect(() => resolveR2SyncConfig({ R2_BUCKET_NAME: "cy-ecommerce-web-staging-media" })).toThrow(
+      /R2_S3_ENDPOINT/,
+    );
   });
 
   it("resolves R2 sync config with normalized public URL and local media root", () => {

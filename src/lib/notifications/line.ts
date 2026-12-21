@@ -43,14 +43,9 @@ export async function sendOwnerLinePush(
 
   if (!res.ok) {
     const bodyText = await res.text().catch(() => "");
-    throw new Error(
-      `LINE Messaging API push failed (${res.status}): ${bodyText.slice(0, 200)}`,
-    );
+    throw new Error(`LINE Messaging API push failed (${res.status}): ${bodyText.slice(0, 200)}`);
   }
 
-  logger.info(
-    { event: "notification.line_owner_sent" },
-    "LINE owner push notification sent",
-  );
+  logger.info({ event: "notification.line_owner_sent" }, "LINE owner push notification sent");
   return { delivered: true, mode: "line" };
 }

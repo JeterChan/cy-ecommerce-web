@@ -9,10 +9,10 @@ export function QuoteCartButton() {
     <button
       type="button"
       onClick={openDrawer}
-      className="relative px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-2 shrink-0"
+      className="relative flex shrink-0 items-center gap-2 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
     >
       <span>詢價車</span>
-      <span className="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-mono leading-none">
+      <span className="rounded-full bg-red-600 px-1.5 py-0.5 font-mono text-[11px] leading-none text-white">
         {items.length > 0 ? totalItemCount : 0}
       </span>
     </button>

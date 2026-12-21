@@ -2,11 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { logger } from "@/lib/logger";
 import { notifyQuoteSubmitted } from "@/lib/notifications/quote-notifications";
-import {
-  createSubmittedQuote,
-  QuoteValidationError,
-  type SubmitQuoteInput,
-} from "@/lib/quotes";
+import { createSubmittedQuote, QuoteValidationError, type SubmitQuoteInput } from "@/lib/quotes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,9 +53,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
     logger.error({ err, event: "quote.submit_failed" }, "Failed to create quote");
-    return NextResponse.json(
-      { error: "建立詢價單時發生伺服器錯誤，請稍後再試" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "建立詢價單時發生伺服器錯誤，請稍後再試" }, { status: 500 });
   }
 }

@@ -35,10 +35,7 @@ describe("pino structured logger with OpenTelemetry trace_id", () => {
 
     const spanCtx = trace.setSpanContext(context.active(), fakeSpanContext);
     context.with(spanCtx, () => {
-      log.info(
-        { event: "quote.created", quoteNumber: "QT-TEST-01" },
-        "Quote submitted",
-      );
+      log.info({ event: "quote.created", quoteNumber: "QT-TEST-01" }, "Quote submitted");
     });
 
     expect(lines).toHaveLength(1);

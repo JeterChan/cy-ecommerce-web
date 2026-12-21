@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
 import pg from "pg";
-
-const DATABASE_URL =
-  process.env.DATABASE_URL ??
-  "postgresql://cy_admin:cy_dev_password@localhost:5432/cy_ecommerce";
+import { E2E_DATABASE_URL, E2E_STAFF } from "./e2e-db";
 
 test.describe.serial("B2B Quote Lifecycle E2E Smoke Tests", () => {
   let createdQuoteNumber = "";
@@ -11,11 +8,9 @@ test.describe.serial("B2B Quote Lifecycle E2E Smoke Tests", () => {
 
   test.afterAll(async () => {
     if (!createdQuoteNumber) return;
-    const pool = new pg.Pool({ connectionString: DATABASE_URL });
+    const pool = new pg.Pool({ connectionString: E2E_DATABASE_URL });
     try {
-      await pool.query("DELETE FROM quotes WHERE quote_number = $1", [
-        createdQuoteNumber,
-      ]);
+      await pool.query("DELETE FROM quotes WHERE quote_number = $1", [createdQuoteNumber]);
     } finally {
       await pool.end();
     }
@@ -42,23 +37,22 @@ test.describe.serial("B2B Quote Lifecycle E2E Smoke Tests", () => {
     await firstCard.getByRole("button", { name: /\+ 加入詢價/ }).click();
 
     // Open Quote Drawer and verify manual confirmation warning
-    await page.locator("header").getByRole("button", { name: /詢價車/ }).click();
+    await page
+      .locator("header")
+      .getByRole("button", { name: /詢價車/ })
+      .click();
     const drawer = page.getByRole("dialog", { name: "詢價車" });
     await expect(drawer).toBeVisible();
     await expect(drawer).toContainText("最終金額與運費以業主正式報價為準");
 
     // Fill guest checkout form and submit
-    await drawer
-      .getByRole("button", { name: /填寫聯絡資料並送出詢價/ })
-      .click();
+    await drawer.getByRole("button", { name: /填寫聯絡資料並送出詢價/ }).click();
     await drawer.getByPlaceholder("選填，例如：〇〇股份有限公司").fill("E2E 測試企業社");
     await drawer.getByPlaceholder("王小明").fill("王測試");
     await drawer.getByPlaceholder("0912-345-678").fill("0900-123-456");
     await drawer.getByPlaceholder("04-7624868 #123").fill("04-7624868");
     await drawer.getByPlaceholder("name@company.com").fill("e2e@example.com");
-    await drawer
-      .getByPlaceholder(/縣市／鄉鎮區／詳細地址/)
-      .fill("彰化市崙平南路 139-3 號");
+    await drawer.getByPlaceholder(/縣市／鄉鎮區／詳細地址/).fill("彰化市崙平南路 139-3 號");
 
     await drawer.getByRole("button", { name: "送出詢價單" }).click();
 
@@ -82,16 +76,14 @@ test.describe.serial("B2B Quote Lifecycle E2E Smoke Tests", () => {
     expect(createdQuoteNumber).toBeTruthy();
 
     await page.goto("/admin/login");
-    await page.getByPlaceholder("owner@junying.tw").fill("owner@junying.tw");
-    await page.getByPlaceholder("請輸入密碼").fill("junying-dev-pass");
+    await page.getByPlaceholder("owner@junying.tw").fill(E2E_STAFF.email);
+    await page.getByPlaceholder("請輸入密碼").fill(E2E_STAFF.password);
     await page.getByRole("button", { name: "登入業主後台" }).click();
 
     await expect(page).toHaveURL(/\/admin\/quotes/);
 
     // Search for the created quote
-    await page
-      .getByPlaceholder("搜尋單號、公司、聯絡人、電話…")
-      .fill(createdQuoteNumber);
+    await page.getByPlaceholder("搜尋單號、公司、聯絡人、電話…").fill(createdQuoteNumber);
     await page.getByRole("button", { name: "搜尋" }).click();
 
     const row = page.locator("tr", { hasText: createdQuoteNumber });
@@ -112,9 +104,7 @@ test.describe.serial("B2B Quote Lifecycle E2E Smoke Tests", () => {
     const validUntilInput = page.locator('input[type="date"]');
     await validUntilInput.fill("2027-12-31");
 
-    await page
-      .getByRole("button", { name: /儲存並送出正式報價/ })
-      .click();
+    await page.getByRole("button", { name: /儲存並送出正式報價/ }).click();
 
     await expect(page.getByText(/已更新報價單並切換狀態為「已正式報價/)).toBeVisible();
   });
@@ -147,18 +137,21 @@ test.describe.serial("B2B Quote Lifecycle E2E Smoke Tests", () => {
     await expect(page.locator("article")).toContainText("NT$ 250");
 
     // Print button & LINE OA card present; no copy LINE summary button
-    await expect(
-      page.getByRole("button", { name: "列印／另存 PDF" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: /複製 LINE/ }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole("link", { name: "加入 LINE 官方帳號好友" }),
-    ).toBeVisible();
+    const printBtn = page.getByRole("button", { name: "列印／另存 PDF" });
+    const confirmBtn = page.getByRole("button", { name: "✓ 確認此報價單" });
+    await expect(printBtn).toBeVisible();
+    await expect(confirmBtn).toBeVisible();
+    await expect(page.getByRole("button", { name: /複製 LINE/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "加入 LINE 官方帳號好友" })).toBeVisible();
+
+    // Verify print media mode hides screen-only action buttons (.no-print)
+    await page.emulateMedia({ media: "print" });
+    await expect(printBtn).toBeHidden();
+    await expect(confirmBtn).toBeHidden();
+    await expect(page.locator("article")).toBeVisible();
+    await page.emulateMedia({ media: "screen" });
 
     // Customer confirms the quote -> title switches to 駿英企業社 訂購單
-    const confirmBtn = page.getByRole("button", { name: "✓ 確認此報價單" });
     await expect(confirmBtn).toBeVisible();
     await confirmBtn.click();
 

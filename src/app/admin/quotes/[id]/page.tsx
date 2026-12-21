@@ -11,9 +11,7 @@ interface AdminQuoteDetailPageProps {
   params: Promise<{ id: string }>;
 }
 
-export default async function AdminQuoteDetailPage({
-  params,
-}: AdminQuoteDetailPageProps) {
+export default async function AdminQuoteDetailPage({ params }: AdminQuoteDetailPageProps) {
   const session = await getAdminSessionFromCookies();
   if (!session) {
     redirect("/admin/login");
@@ -27,9 +25,9 @@ export default async function AdminQuoteDetailPage({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="flex min-h-screen flex-col bg-slate-50">
       <AdminHeader staffName={session.name} />
-      <main className="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
         <AdminQuoteEditor initialQuote={quote} />
       </main>
     </div>

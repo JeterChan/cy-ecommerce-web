@@ -1,13 +1,6 @@
 import { logger } from "@/lib/logger";
-import {
-  sendEmail,
-  type EmailPayload,
-  type SendEmailResult,
-} from "@/lib/notifications/email";
-import {
-  sendOwnerLinePush,
-  type LinePushResult,
-} from "@/lib/notifications/line";
+import { sendEmail, type EmailPayload, type SendEmailResult } from "@/lib/notifications/email";
+import { sendOwnerLinePush, type LinePushResult } from "@/lib/notifications/line";
 import type { QuoteStatus } from "@/lib/quotes";
 
 export interface QuoteNotificationSnapshot {
@@ -41,11 +34,7 @@ const COMPANY_FOOTER = [
 ].join("\n");
 
 function resolveBaseUrl(override?: string): string {
-  const raw = (
-    override ??
-    process.env.APP_BASE_URL ??
-    "http://localhost:3000"
-  ).trim();
+  const raw = (override ?? process.env.APP_BASE_URL ?? "http://localhost:3000").trim();
   return raw.replace(/\/+$/, "");
 }
 
@@ -54,9 +43,7 @@ function resolveOwnerEmail(override?: string): string {
 }
 
 function customerLabel(quote: QuoteNotificationSnapshot): string {
-  return quote.companyName
-    ? `${quote.companyName}（${quote.contactName}）`
-    : quote.contactName;
+  return quote.companyName ? `${quote.companyName}（${quote.contactName}）` : quote.contactName;
 }
 
 async function safeEmail(
@@ -84,10 +71,7 @@ async function safeLine(
   try {
     await fn(text);
   } catch (err) {
-    logger.error(
-      { err, event, quoteNumber },
-      "LINE owner push notification failed (non-blocking)",
-    );
+    logger.error({ err, event, quoteNumber }, "LINE owner push notification failed (non-blocking)");
   }
 }
 
