@@ -46,9 +46,9 @@ describe("calculateQuoteTotals", () => {
       { amount: 19_999, rate: 0.96, label: "96折", discount: 800, nextMin: 20_000 },
       { amount: 20_000, rate: 0.92, label: "92折", discount: 1_600, nextMin: 40_000 },
       { amount: 40_000, rate: 0.88, label: "88折", discount: 4_800, nextMin: 80_000 },
-      { amount: 80_000, rate: 0.84, label: "84折", discount: 12_800, nextMin: 120_000 },
-      { amount: 119_999, rate: 0.84, label: "84折", discount: 19_200, nextMin: 120_000 },
-      { amount: 120_000, rate: 0.8, label: "8折", discount: 24_000, nextMin: null },
+      { amount: 80_000, rate: 0.84, label: "84折", discount: 12_800, nextMin: 150_000 },
+      { amount: 149_999, rate: 0.84, label: "84折", discount: 24_000, nextMin: 150_000 },
+      { amount: 150_000, rate: 0.8, label: "8折", discount: 30_000, nextMin: null },
     ];
 
     for (const c of cases) {

@@ -133,7 +133,7 @@ export function QuoteDrawer() {
               {step === "checkout" && "填寫詢價聯絡資料（免登入）"}
               {step === "success" && "詢價單已送出"}
             </h2>
-            <p className="text-xs text-slate-500">滿 1 萬 96 折起，滿 12 萬享 8 折優惠</p>
+            <p className="text-xs text-slate-500">滿 1 萬 96 折起，滿 15 萬享 8 折優惠</p>
           </div>
           <button
             type="button"

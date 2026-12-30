@@ -201,7 +201,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
                 <div className="mt-2 text-xs text-slate-500">
                   最低訂購量：{activeVariant.minOrderQty} {activeVariant.unit}
                   {activeVariant.isDiscountEligible
-                    ? " · 適用滿萬 96 折起階梯優惠（滿 12 萬最高 8 折）"
+                    ? " · 適用滿萬 96 折起階梯優惠（滿 15 萬最高 8 折）"
                     : " · 不計入滿額階梯折扣"}
                 </div>
               </div>
