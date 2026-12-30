@@ -1,5 +1,5 @@
 export const DISCOUNT_TIERS = [
-  { min: 120_000, rate: 0.8, label: "8折" },
+  { min: 150_000, rate: 0.8, label: "8折" },
   { min: 80_000, rate: 0.84, label: "84折" },
   { min: 40_000, rate: 0.88, label: "88折" },
   { min: 20_000, rate: 0.92, label: "92折" },
