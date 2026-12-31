@@ -1,0 +1,22 @@
+schema: spec-driven
+
+context: |
+  Language: Traditional Chinese
+  All artifacts must be written in Traditional Chinese.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+rules:
+  design:
+    - Every design.md MUST include both a Mermaid architecture diagram (架構圖) and a Mermaid flowchart (流程圖).
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

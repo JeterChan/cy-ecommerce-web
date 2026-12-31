@@ -1,6 +1,8 @@
 ---
-status: accepted
+status: accepted (partially superseded by docs/ARCHITECTURE.md — 2026-12-30)
 ---
+
+> **更新註記（2026-12-30）**：本 ADR 的 Next.js 單體全端架構與 OpenTelemetry 方向持續沿用；但雲端部署平台已改採 **Vercel (`sin1`) + Neon PostgreSQL 16 + Cloudflare R2 (`APAC`)**，且雲端 `staging` 可觀測性改接 **Grafana Cloud 免費層**（本地開發仍保留 Docker Compose `observability` profile）。最新設計請見 [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)。
 
 # 0004：採用 Next.js 全端一體架構與 Grafana Stack 可觀測性
 
