@@ -401,6 +401,22 @@ def parse_specs_json(specs_text: str):
         out["material"] = mmat.group(1).strip()
     return out
 
+def sanitize_variant_notes(raw: str) -> str:
+    if not raw:
+        return ""
+    kept = []
+    for part in re.split(r"[；;]", raw):
+        cleaned = part.strip()
+        if not cleaned:
+            continue
+        if cleaned in ("未標價", "圖上未標價"):
+            continue
+        if re.search(r"請人工[複覆]核|可能誤植", cleaned):
+            continue
+        kept.append(cleaned)
+    return "；".join(kept)
+
+
 def main():
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out_sql = os.path.join(repo_root, "db", "02_seed_edm.sql")
@@ -550,7 +566,7 @@ def main():
                     f"{sql_str(variant_id)}, {sql_str(product_id)}, {sql_str(final_sku)}, {sql_str(pname)}, "
                     f"{sql_num(list_p)}, {sql_num(sale_p)}, {sql_str(unit)}, {sql_bool(is_eligible)}, "
                     f"{sql_num(l_cm)}, {sql_num(w_cm)}, {sql_num(h_cm)}, {sql_json(specs_obj)}, {sql_str(specs_txt)}, "
-                    f"{sql_str(status)}::sku_status, {sql_bool(is_random)}, {sql_bool(is_mto)}, {sql_str(notes_txt)}"
+                    f"{sql_str(status)}::sku_status, {sql_bool(is_random)}, {sql_bool(is_mto)}, {sql_str(sanitize_variant_notes(notes_txt))}"
                     f") ON CONFLICT (id) DO NOTHING;"
                 )
 
