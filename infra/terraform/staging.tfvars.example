@@ -3,7 +3,7 @@ environment           = "staging"
 project_name          = "cy-ecommerce-web"
 neon_region_id        = "aws-ap-southeast-1"
 cloudflare_account_id = "replace-with-your-cloudflare-account-id"
-r2_bucket_location    = "APAC"
+r2_bucket_location    = "apac"
 github_repo           = "JeterChan/cy-ecommerce-web"
 production_branch     = "main"
 robots_disallow_all   = true
@@ -25,3 +25,8 @@ next_public_line_oa_id    = "@your-test-line-oa"
 next_public_line_oa_url   = "https://line.me/R/ti/p/%40your-test-line-oa"
 line_channel_access_token = "replace-with-test-channel-access-token"
 line_owner_user_id        = "Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+# Optional OpenTelemetry OTLP HTTP exporter (e.g. Grafana Cloud)
+# otel_exporter_otlp_endpoint = "https://otlp-gateway-prod-ap-southeast-1.grafana.net/otlp"
+# otel_service_name           = "cy-ecommerce-web-staging"
+# otel_exporter_otlp_headers  = "Authorization=Basic%20<base64-instance-id:api-token>"

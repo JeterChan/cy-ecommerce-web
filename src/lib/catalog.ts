@@ -85,7 +85,10 @@ export function resolveMediaUrl(localPath: string, fallbackUrl: string, baseUrl:
   const cleanBase = baseUrl.replace(/\/+$/, "");
   if (localPath) {
     const cleanRel = localPath.replace(/^\/+/, "");
-    return `${cleanBase}/${cleanRel}`;
+    const encodedRel = /^https?:\/\//i.test(cleanBase)
+      ? cleanRel.split("/").map(encodeURIComponent).join("/")
+      : cleanRel;
+    return `${cleanBase}/${encodedRel}`;
   }
   return fallbackUrl;
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { sendEmail, type EmailPayload } from "@/lib/notifications/email";
 import { sendOwnerLinePush } from "@/lib/notifications/line";
 import {
@@ -273,5 +273,91 @@ describe("SMTP email & LINE owner notifications", () => {
       "https://shop.junying.tw/admin/quotes/11111111-2222-3333-4444-555555555555",
     );
     expect(sentLineMsgs[0]).toContain("客戶：王小明\n");
+  });
+
+  describe("dynamic LINE official ID in email footer", () => {
+    const originalLineOaId = process.env.NEXT_PUBLIC_LINE_OA_ID;
+
+    afterEach(() => {
+      if (originalLineOaId === undefined) {
+        delete process.env.NEXT_PUBLIC_LINE_OA_ID;
+      } else {
+        process.env.NEXT_PUBLIC_LINE_OA_ID = originalLineOaId;
+      }
+    });
+
+    it("uses NEXT_PUBLIC_LINE_OA_ID across submitted, quoted, and accepted customer emails", async () => {
+      process.env.NEXT_PUBLIC_LINE_OA_ID = "@staging_test";
+      const sentEmails: EmailPayload[] = [];
+      const sendEmailImpl = async (payload: EmailPayload) => {
+        sentEmails.push(payload);
+        return { delivered: true, mode: "smtp" as const };
+      };
+      const sendLineImpl = async () => ({ delivered: false, mode: "skipped" as const });
+
+      await notifyQuoteSubmitted(SAMPLE_QUOTE, {
+        baseUrl: "https://staging.junying.tw",
+        sendEmailImpl,
+        sendLineImpl,
+      });
+      await notifyQuoteQuoted(
+        { ...SAMPLE_QUOTE, status: "quoted" },
+        {
+          baseUrl: "https://staging.junying.tw",
+          sendEmailImpl,
+        },
+      );
+      await notifyQuoteAccepted(
+        { ...SAMPLE_QUOTE, status: "accepted" },
+        {
+          baseUrl: "https://staging.junying.tw",
+          sendEmailImpl,
+          sendLineImpl,
+        },
+      );
+
+      expect(sentEmails).toHaveLength(3);
+      for (const mail of sentEmails) {
+        expect(mail.text).toContain("LINE 官方帳號：@staging_test");
+      }
+    });
+
+    it("falls back to @066bmnnh when NEXT_PUBLIC_LINE_OA_ID is unset or whitespace only", async () => {
+      delete process.env.NEXT_PUBLIC_LINE_OA_ID;
+      const sentEmails: EmailPayload[] = [];
+      const sendEmailImpl = async (payload: EmailPayload) => {
+        sentEmails.push(payload);
+        return { delivered: true, mode: "smtp" as const };
+      };
+      const sendLineImpl = async () => ({ delivered: false, mode: "skipped" as const });
+
+      await notifyQuoteSubmitted(SAMPLE_QUOTE, {
+        baseUrl: "https://shop.junying.tw",
+        sendEmailImpl,
+        sendLineImpl,
+      });
+
+      process.env.NEXT_PUBLIC_LINE_OA_ID = "   ";
+      await notifyQuoteQuoted(
+        { ...SAMPLE_QUOTE, status: "quoted" },
+        {
+          baseUrl: "https://shop.junying.tw",
+          sendEmailImpl,
+        },
+      );
+      await notifyQuoteAccepted(
+        { ...SAMPLE_QUOTE, status: "accepted" },
+        {
+          baseUrl: "https://shop.junying.tw",
+          sendEmailImpl,
+          sendLineImpl,
+        },
+      );
+
+      expect(sentEmails).toHaveLength(3);
+      for (const mail of sentEmails) {
+        expect(mail.text).toContain("LINE 官方帳號：@066bmnnh");
+      }
+    });
   });
 });
