@@ -9,5 +9,7 @@ package-lock.json
 next-env.d.ts
 tsconfig.tsbuildinfo
 db/02_seed_edm.sql
+drizzle/
 infra/terraform/.terraform/
 infra/terraform/.terraform.lock.hcl
+openspec/
