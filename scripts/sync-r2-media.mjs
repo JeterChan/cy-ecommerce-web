@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { resolveR2SyncConfig } from "./cloud-init-lib.mjs";
+import { buildR2SyncArgs, isWhitelistedMediaPath, resolveR2SyncConfig } from "./cloud-init-lib.mjs";
 
 const USAGE = `用法：
   AWS_ACCESS_KEY_ID=<id> AWS_SECRET_ACCESS_KEY=<secret> \\
@@ -14,8 +14,12 @@ const USAGE = `用法：
 
 選項：
   --from-terraform  從 infra/terraform 自動讀取 r2_bucket_name、r2_s3_endpoint、r2_public_base_url
-  --dry-run         僅預覽同步清單，不實際上傳也不抽查公開網址
+  --dry-run         僅預覽符合白名單的同步清單，不實際上傳也不抽查公開網址
   -h, --help        顯示此說明
+
+同步白名單：
+  僅同步 cropped_images/ 目錄下的 .jpg、.jpeg、.png、.webp（含大小寫副檔名）；
+  其餘目錄與 .pdf、.json、.csv、.DS_Store 等非圖片檔案一律排除。
 
 環境變數：
   AWS_ACCESS_KEY_ID      R2 S3 API Access Key ID（必填）
@@ -47,8 +51,11 @@ function findFirstImageRelativePath(rootDir, currentDir = rootDir) {
     if (entry.isDirectory()) {
       const nested = findFirstImageRelativePath(rootDir, fullPath);
       if (nested) return nested;
-    } else if (/\.(jpe?g|png|webp)$/i.test(entry.name)) {
-      return path.relative(rootDir, fullPath).split(path.sep).join("/");
+    } else {
+      const relativePath = path.relative(rootDir, fullPath).split(path.sep).join("/");
+      if (isWhitelistedMediaPath(relativePath)) {
+        return relativePath;
+      }
     }
   }
   return null;
@@ -86,23 +93,7 @@ async function main() {
     throw new Error("缺少 R2 S3 API 憑證（請設定 AWS_ACCESS_KEY_ID 與 AWS_SECRET_ACCESS_KEY）。");
   }
 
-  const awsArgs = [
-    "s3",
-    "sync",
-    localRoot,
-    `s3://${bucketName}`,
-    "--endpoint-url",
-    s3Endpoint,
-    "--region",
-    "auto",
-    "--exclude",
-    ".DS_Store",
-    "--exclude",
-    "*/.DS_Store",
-  ];
-  if (dryRun) {
-    awsArgs.push("--dryrun");
-  }
+  const awsArgs = buildR2SyncArgs({ localRoot, bucketName, s3Endpoint, dryRun });
 
   console.log(`→ 同步 ${localRoot} 至 s3://${bucketName} (${s3Endpoint})...`);
   try {

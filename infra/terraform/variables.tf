@@ -136,3 +136,22 @@ variable "line_owner_user_id" {
   sensitive   = true
   default     = ""
 }
+
+variable "otel_exporter_otlp_endpoint" {
+  description = "Optional OpenTelemetry OTLP HTTP endpoint base URL (e.g. Grafana Cloud OTLP endpoint)."
+  type        = string
+  default     = ""
+}
+
+variable "otel_service_name" {
+  description = "Optional OpenTelemetry service name override (defaults to cy-ecommerce-web in app)."
+  type        = string
+  default     = ""
+}
+
+variable "otel_exporter_otlp_headers" {
+  description = "Optional comma-separated OTLP headers in standard key=value format (e.g. Authorization=Basic%20<base64>)."
+  type        = string
+  sensitive   = true
+  default     = ""
+}

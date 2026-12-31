@@ -14,6 +14,17 @@ export interface R2SyncConfig {
   localRoot: string;
 }
 
+export interface BuildR2SyncArgsOptions {
+  localRoot: string;
+  bucketName: string;
+  s3Endpoint: string;
+  dryRun?: boolean;
+}
+
+export declare function isWhitelistedMediaPath(relativePath: string): boolean;
+
+export declare function buildR2SyncArgs(options: BuildR2SyncArgsOptions): string[];
+
 export declare function resolveDbInitConfig(
   env?: Record<string, string | undefined>,
   argv?: string[],
