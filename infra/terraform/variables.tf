@@ -27,15 +27,21 @@ variable "neon_pg_version" {
   default     = 16
 }
 
+variable "neon_history_retention_seconds" {
+  description = "Point-in-time recovery history retention window on Neon in seconds (Free tier max: 21600 = 6h)."
+  type        = number
+  default     = 21600
+}
+
 variable "cloudflare_account_id" {
   description = "Cloudflare Account ID where the R2 bucket is created."
   type        = string
 }
 
 variable "r2_bucket_location" {
-  description = "Cloudflare R2 location hint (APAC recommended for Taiwan)."
+  description = "Cloudflare R2 location hint (apac recommended for Taiwan)."
   type        = string
-  default     = "APAC"
+  default     = "apac"
 }
 
 variable "vercel_team_id" {

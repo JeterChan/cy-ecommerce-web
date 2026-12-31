@@ -18,14 +18,48 @@ export interface SendEmailOptions {
   env?: Record<string, string | undefined>;
 }
 
+export const SMTP_CONNECTION_TIMEOUT_MS = 8_000;
+export const SMTP_GREETING_TIMEOUT_MS = 8_000;
+export const SMTP_SOCKET_TIMEOUT_MS = 10_000;
+
+export interface SmtpTransportOptions {
+  host: string;
+  port: number;
+  secure: boolean;
+  auth: { user: string; pass: string } | undefined;
+  connectionTimeout: number;
+  greetingTimeout: number;
+  socketTimeout: number;
+}
+
+export function resolveSmtpTransportOptions(
+  env: Record<string, string | undefined>,
+): SmtpTransportOptions {
+  const host = (env.SMTP_HOST ?? "").trim();
+  const port = Number.parseInt(env.SMTP_PORT ?? "587", 10) || 587;
+  const secure = env.SMTP_SECURE === "true" || port === 465;
+  const user = (env.SMTP_USER ?? "").trim();
+  const pass = (env.SMTP_PASS ?? "").trim();
+
+  return {
+    host,
+    port,
+    secure,
+    auth: user ? { user, pass } : undefined,
+    connectionTimeout: SMTP_CONNECTION_TIMEOUT_MS,
+    greetingTimeout: SMTP_GREETING_TIMEOUT_MS,
+    socketTimeout: SMTP_SOCKET_TIMEOUT_MS,
+  };
+}
+
 export async function sendEmail(
   payload: EmailPayload,
   options: SendEmailOptions = {},
 ): Promise<SendEmailResult> {
   const env = options.env ?? process.env;
-  const host = (env.SMTP_HOST ?? "").trim();
+  const transportOptions = resolveSmtpTransportOptions(env);
 
-  if (!host) {
+  if (!transportOptions.host) {
     logger.info(
       {
         event: "notification.email_logged",
@@ -38,18 +72,9 @@ export async function sendEmail(
     return { delivered: false, mode: "log" };
   }
 
-  const port = Number.parseInt(env.SMTP_PORT ?? "587", 10) || 587;
-  const secure = env.SMTP_SECURE === "true" || port === 465;
-  const user = (env.SMTP_USER ?? "").trim();
-  const pass = (env.SMTP_PASS ?? "").trim();
   const from = (env.SMTP_FROM ?? "駿英企業社 <noreply@junying.tw>").trim();
 
-  const transporter = nodemailer.createTransport({
-    host,
-    port,
-    secure,
-    auth: user ? { user, pass } : undefined,
-  });
+  const transporter = nodemailer.createTransport(transportOptions);
 
   const info = await transporter.sendMail({
     from,

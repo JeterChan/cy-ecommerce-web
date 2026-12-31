@@ -1,3 +1,4 @@
+import { COMPANY_INFO } from "@/lib/company";
 import { logger } from "@/lib/logger";
 import { sendEmail, type EmailPayload, type SendEmailResult } from "@/lib/notifications/email";
 import { sendOwnerLinePush, type LinePushResult } from "@/lib/notifications/line";
@@ -25,13 +26,16 @@ export interface QuoteNotificationOptions {
   sendLineImpl?: (text: string) => Promise<LinePushResult>;
 }
 
-const COMPANY_FOOTER = [
-  "---",
-  "駿英企業社",
-  "TEL：04-7624868、04-7639856｜FAX：04-7623685",
-  "地址：彰化市崙平南路139-3號",
-  "LINE 官方帳號：@066bmnnh",
-].join("\n");
+function buildCompanyFooter(): string {
+  const lineOfficialId = (process.env.NEXT_PUBLIC_LINE_OA_ID ?? "").trim() || "@066bmnnh";
+  return [
+    "---",
+    COMPANY_INFO.name,
+    `TEL：${COMPANY_INFO.phones.join("、")}｜FAX：${COMPANY_INFO.fax}`,
+    `地址：${COMPANY_INFO.address}`,
+    `LINE 官方帳號：${lineOfficialId}`,
+  ].join("\n");
+}
 
 function resolveBaseUrl(override?: string): string {
   const raw = (override ?? process.env.APP_BASE_URL ?? "http://localhost:3000").trim();
@@ -108,7 +112,7 @@ export async function notifyQuoteSubmitted(
             "您隨時可透過以下專屬連結查看最新進度、列印或另存 PDF：",
             publicUrl,
             "",
-            COMPANY_FOOTER,
+            buildCompanyFooter(),
           ].join("\n"),
         },
         "notification.quote_submitted_customer_failed",
@@ -184,7 +188,7 @@ export async function notifyQuoteQuoted(
         "請點擊以下連結核對明細、列印／另存 PDF，確認無誤後即可直接點選「確認此報價單」：",
         publicUrl,
         "",
-        COMPANY_FOOTER,
+        buildCompanyFooter(),
       ]
         .filter((line) => line !== undefined)
         .join("\n"),
@@ -224,7 +228,7 @@ export async function notifyQuoteAccepted(
             "您可隨時開啟以下連結列印或另存正式訂購單 PDF 留存：",
             publicUrl,
             "",
-            COMPANY_FOOTER,
+            buildCompanyFooter(),
           ].join("\n"),
         },
         "notification.quote_accepted_customer_failed",
