@@ -89,7 +89,7 @@ flowchart TD
 
 ### 原則
 
-- **不 Mock Drizzle / PostgreSQL**：遵循 [`docs/SPEC-mvp.md`](./SPEC-mvp.md) 規範，全部對真實 PostgreSQL 16 測試庫（`cy_ecommerce_test`）執行，每次測試前透過 `TRUNCATE ... CASCADE` 或獨立資料隔離。
+- **不 Mock Drizzle / PostgreSQL**：遵循專案測試規範，全部對真實 PostgreSQL 16 測試庫（`cy_ecommerce_test`）執行，每次測試前透過 `TRUNCATE ... CASCADE` 或獨立資料隔離。
 - **補齊 HTTP API Route 接縫**：直接呼叫 Next.js App Router `GET`/`POST`/`PATCH` handler（傳入 `NextRequest`），驗證 HTTP Status、JSON Schema、Cookie Flag 與外部通知（Email/LINE 可於 transport 層 stub 以免實際寄信）。
 
 ### 4.1 資料庫初始化與 Schema 遷移驗證

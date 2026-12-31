@@ -13,3 +13,7 @@ Default 5-label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `re
 ### Domain docs
 
 Single-context layout (`GLOSSARY.md` + `docs/adr/`). See `docs/agents/domain.md`.
+
+### Development workflow
+
+Follow the `/tdd` workflow when implementing features or bug fixes: confirm seams with the user before writing tests, write a failing test before implementation (red → green), and work in one vertical slice at a time.
