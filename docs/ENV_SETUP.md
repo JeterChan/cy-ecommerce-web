@@ -94,4 +94,4 @@
 - [ ] 已將 `APP_BASE_URL` 設為正式對外網域（HTTPS）
 - [ ] 已填入 `OWNER_NOTIFY_EMAIL` 與 `SMTP_*` 並實測送出一筆詢價單確認收信正常
 - [ ] （選配）已填入 `LINE_CHANNEL_ACCESS_TOKEN` 與 `LINE_OWNER_USER_ID` 並確認業主 LINE 收到推播提醒
-- [ ] 若為全新正式資料庫，確認已依序套用 `db/01_schema.sql` → `db/02_seed_edm.sql` → `db/03_staff_and_quote_token.sql` → `db/04_order_form_fields.sql`
+- [ ] 若為全新正式資料庫，確認已執行 `npm run db:migrate`（雲端 Neon 請使用 Direct URL）並視需要執行 `npm run db:seed:catalog` 匯入目錄資料

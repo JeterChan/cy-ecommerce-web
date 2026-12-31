@@ -11,10 +11,6 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./db/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
-      - ./db/02_seed_edm.sql:/docker-entrypoint-initdb.d/02_seed_edm.sql:ro
-      - ./db/03_staff_and_quote_token.sql:/docker-entrypoint-initdb.d/03_staff_and_quote_token.sql:ro
-      - ./db/04_order_form_fields.sql:/docker-entrypoint-initdb.d/04_order_form_fields.sql:ro
 
   tempo:
     image: grafana/tempo:latest

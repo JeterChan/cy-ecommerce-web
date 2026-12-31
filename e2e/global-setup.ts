@@ -1,6 +1,5 @@
+import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import pg from "pg";
 import { E2E_DATABASE_URL, E2E_FIXTURES, E2E_STAFF } from "./e2e-db";
 
@@ -35,22 +34,23 @@ async function ensureDatabaseExists(targetUrl: string): Promise<void> {
   }
 }
 
-async function ensureSchemaApplied(pool: pg.Pool): Promise<void> {
+export async function ensureSchemaApplied(pool: pg.Pool): Promise<void> {
   const check = await pool.query(
-    "SELECT to_regclass('public.products') AS products_tbl, to_regclass('public.staff_users') AS staff_tbl",
+    "SELECT to_regclass('public.__drizzle_migrations') AS mig_tbl, to_regclass('public.products') AS products_tbl",
   );
+  const hasMigrationsTable = Boolean(check.rows[0]?.mig_tbl);
   const hasProducts = Boolean(check.rows[0]?.products_tbl);
-  const hasStaff = Boolean(check.rows[0]?.staff_tbl);
 
-  const dbDir = path.resolve(process.cwd(), "db");
-  if (!hasProducts) {
-    await pool.query(fs.readFileSync(path.join(dbDir, "01_schema.sql"), "utf8"));
+  if (!hasMigrationsTable && hasProducts) {
+    throw new Error(
+      "E2E database contains legacy schema (public.products) without public.__drizzle_migrations. Recreate the E2E database or apply the baseline documented in docs/CLOUD_STAGING_DEPLOY.md before running E2E tests.",
+    );
   }
-  if (!hasStaff) {
-    await pool.query(fs.readFileSync(path.join(dbDir, "03_staff_and_quote_token.sql"), "utf8"));
-  }
-  // 04_order_form_fields.sql uses IF NOT EXISTS so it is safe to run idempotently
-  await pool.query(fs.readFileSync(path.join(dbDir, "04_order_form_fields.sql"), "utf8"));
+
+  execFileSync("npx", ["drizzle-kit", "migrate"], {
+    stdio: "inherit",
+    env: { ...process.env, DATABASE_URL: E2E_DATABASE_URL },
+  });
 }
 
 async function seedE2eFixtures(pool: pg.Pool): Promise<void> {
