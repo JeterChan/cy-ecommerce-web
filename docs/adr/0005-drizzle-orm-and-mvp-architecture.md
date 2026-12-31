@@ -1,6 +1,8 @@
 ---
-status: accepted
+status: accepted (partially superseded by docs/ARCHITECTURE.md — 2026-12-30)
 ---
+
+> **更新註記（2026-12-30）**：本 ADR 的 Drizzle ORM、雙軌報價確認與 Variant A 版型（每頁 20 筆）持續沿用；但資料庫遷移策略已定案改為導入 **`drizzle-kit` migration**（取代手動 SQL 編號檔），且 V1 已實作並納入 **Email (SMTP) + LINE Messaging API** 雙通道自動通知。最新設計請見 [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md) 與 [`docs/PRD.md`](../PRD.md)。
 
 # 0005：Drizzle ORM、雙軌報價確認與 MVP 前台版型決策
 

@@ -2,7 +2,7 @@
 
 - **日期**：2026-12-16
 - **狀態**：已確認（Accepted）
-- **相關檔案**：[`db/01_schema.sql`](../db/01_schema.sql)、[`docs/schema_design.md`](./schema_design.md)、[`docs/schema_tables_spec.md`](./schema_tables_spec.md)
+- **相關檔案**：[`db/01_schema.sql`](../db/01_schema.sql)、[`src/db/schema.ts`](../src/db/schema.ts)、[`docs/ARCHITECTURE.md`](./ARCHITECTURE.md)
 
 ---
 
