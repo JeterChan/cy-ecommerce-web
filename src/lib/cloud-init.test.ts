@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  CATALOG_SEED_FILE,
   SQL_INIT_FILES,
   resolveDbInitConfig,
   resolveR2SyncConfig,
 } from "../../scripts/cloud-init-lib.mjs";
 
 describe("Cloud DB init & R2 sync script seams (Seam 4)", () => {
-  it("lists all four SQL files in exact migration order", () => {
+  it("separates legacy schema SQL files from the catalog seed file", () => {
+    expect(CATALOG_SEED_FILE).toBe("02_seed_edm.sql");
     expect(SQL_INIT_FILES).toEqual([
       "01_schema.sql",
-      "02_seed_edm.sql",
       "03_staff_and_quote_token.sql",
       "04_order_form_fields.sql",
     ]);
@@ -19,14 +20,15 @@ describe("Cloud DB init & R2 sync script seams (Seam 4)", () => {
     expect(() => resolveDbInitConfig({}, [])).toThrow(/DATABASE_URL/);
   });
 
-  it("parses DATABASE_URL and --force flag for DB init", () => {
+  it("parses DATABASE_URL, --force, and --skip-seed flags for DB init", () => {
     const config = resolveDbInitConfig(
       { DATABASE_URL: "postgresql://user:pass@ep-demo.neon.tech/neondb?sslmode=require" },
-      ["--force"],
+      ["--force", "--skip-seed"],
     );
     expect(config).toEqual({
       databaseUrl: "postgresql://user:pass@ep-demo.neon.tech/neondb?sslmode=require",
       force: true,
+      skipSeed: true,
     });
   });
 

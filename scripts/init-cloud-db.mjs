@@ -1,17 +1,15 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
-import pg from "pg";
-import { SQL_INIT_FILES, resolveDbInitConfig } from "./cloud-init-lib.mjs";
+import { resolveDbInitConfig } from "./cloud-init-lib.mjs";
 
 const USAGE = `用法：
-  DATABASE_URL=<postgresql-url> npm run cloud:init-db [-- --force]
-  npm run cloud:init-db -- --from-terraform [--force]
+  DATABASE_URL=<postgresql-url> npm run cloud:init-db [-- --skip-seed] [--force]
+  npm run cloud:init-db -- --from-terraform [--skip-seed] [--force]
 
 選項：
   --from-terraform  從 infra/terraform 讀取 neon_database_url_direct 作為 DATABASE_URL
-  --force           若資料庫已存在 products 資料表，仍強制重新套用全部 SQL
+  --skip-seed       僅執行 drizzle-kit Schema Migration，不載入 Catalog Edition／Staff 種子資料
+  --force           若資料表已有商品資料，仍強制重新套用 Catalog Edition 種子資料
   -h, --help        顯示此說明
 
 可選環境變數：
@@ -50,44 +48,35 @@ async function main() {
     env.DATABASE_URL = readTerraformOutput("neon_database_url_direct");
   }
 
-  const { databaseUrl, force } = resolveDbInitConfig(env, argv);
-  const client = new pg.Client({ connectionString: databaseUrl });
+  const { databaseUrl, force, skipSeed } = resolveDbInitConfig(env, argv);
+  const childEnv = { ...env, DATABASE_URL: databaseUrl };
 
-  await client.connect();
-  try {
-    const check = await client.query("SELECT to_regclass('public.products') AS products_table");
-    const alreadyInitialized = Boolean(check.rows[0]?.products_table);
+  console.log("→ 執行 Schema Migration (drizzle-kit migrate)...");
+  execFileSync("npx", ["drizzle-kit", "migrate"], {
+    stdio: "inherit",
+    env: childEnv,
+  });
 
-    if (alreadyInitialized && !force) {
-      console.error(
-        "偵測到資料庫已存在 products 資料表，為避免重複匯入已中止。若確認要重新套用，請加上 --force。",
-      );
-      process.exit(1);
-    }
-
-    for (const fileName of SQL_INIT_FILES) {
-      const sqlPath = path.resolve(process.cwd(), "db", fileName);
-      if (!fs.existsSync(sqlPath)) {
-        throw new Error(`找不到 SQL 初始化檔案：${sqlPath}`);
-      }
-      const sqlContent = fs.readFileSync(sqlPath, "utf8");
-      console.log(`→ 套用 ${fileName}...`);
-      await client.query(sqlContent);
-    }
-
-    const { rows } = await client.query(
-      "SELECT count(*)::int AS variant_count FROM product_variants",
-    );
-    console.log(`✓ 資料庫初始化完成（product_variants 共 ${rows[0].variant_count} 筆）。`);
-  } finally {
-    await client.end();
+  if (skipSeed) {
+    console.log("✓ 已套用 Schema Migration（--skip-seed：略過種子資料匯入）。");
+    return;
   }
+
+  const seedArgs = ["scripts/seed-catalog.mjs"];
+  if (force) {
+    seedArgs.push("--force");
+  }
+  console.log("→ 匯入 Catalog Edition 種子資料...");
+  execFileSync("node", seedArgs, {
+    stdio: "inherit",
+    env: childEnv,
+  });
 
   if (env.STAFF_EMAIL && env.STAFF_PASSWORD) {
     console.log("→ 偵測到 STAFF_EMAIL／STAFF_PASSWORD，同步建立業主後台帳號...");
     execFileSync("node", ["scripts/seed-staff.mjs"], {
       stdio: "inherit",
-      env: { ...env, DATABASE_URL: databaseUrl },
+      env: childEnv,
     });
   } else {
     console.log(

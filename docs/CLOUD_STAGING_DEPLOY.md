@@ -52,9 +52,27 @@
 
 ---
 
-## 三、匯入資料庫與建立測試業主帳號
+## 三、資料庫 Schema Migration 與載入種子資料
 
-使用專案內建 Node 腳本（免安裝本機 `psql`），自動讀取 Terraform output 依序套用 4 支 SQL 並建立後台帳密：
+> [!IMPORTANT]
+> 雲端環境的 Schema Migration **必須**由 CI/CD 或開發者透過 **Neon Direct URL**（`neon_database_url_direct`，非 Pooler URL）在 Serverless 應用程式之外執行，切勿於 Next.js 啟動流程中自動執行 DDL。
+
+### 情境 A：全新資料庫（建議）
+
+先執行 `drizzle-kit` 版本化遷移建立 Schema（不會寫入商品或帳號資料，並於 `__drizzle_migrations` 記錄已套用版本）：
+
+```bash
+DATABASE_URL="<neon-direct-url>" npm run db:migrate
+```
+
+若需要載入 `Catalog Edition` 種子資料與建立後台帳號，再分別執行：
+
+```bash
+DATABASE_URL="<neon-direct-url>" npm run db:seed:catalog
+DATABASE_URL="<neon-direct-url>" npm run seed:staff -- --email "owner@junying.tw" --password "<請輸入強密碼>"
+```
+
+亦可直接使用整合腳本一次依序完成 Migration、Seed 與帳號建立（會自動讀取 Terraform output 的 `neon_database_url_direct`）：
 
 ```bash
 STAFF_EMAIL="owner@junying.tw" \
@@ -62,7 +80,17 @@ STAFF_PASSWORD="<請輸入強密碼>" \
 npm run cloud:init-db -- --from-terraform
 ```
 
-> 安全檢查：若資料庫已存在 `products` 資料表，腳本會自動中止避免誤蓋既有資料；若確認要重新套用，請加上 `--force`。亦可改為手動指定 `DATABASE_URL=<neon-direct-url> npm run cloud:init-db`。
+> 若僅需執行 Schema Migration 而略過種子資料，可加上 `--skip-seed`（例如 `npm run cloud:init-db -- --from-terraform --skip-seed`）。
+
+### 情境 B：既有資料庫（舊版手動 SQL 建表）
+
+若資料庫先前已透過 `db/01_schema.sql`、`db/03_staff_and_quote_token.sql`、`db/04_order_form_fields.sql` 建立資料表，尚未有 `__drizzle_migrations` 紀錄：
+
+1. **先備份資料庫**（`pg_dump` 或於 Neon Console 建立 Branch/Snapshot）。
+2. 若為測試環境且不需保留資料，建議清空/重建資料庫後依「情境 A」執行 `npm run db:migrate`。
+3. 若需保留既有資料，請勿直接執行 `drizzle/0000_baseline.sql`（會因資料表已存在而中止）；應手動建立 `__drizzle_migrations` 並寫入 `drizzle/0000_baseline.sql` 的 SHA-256 `hash` 與 `drizzle/meta/_journal.json` 內對應的 `when`（`created_at`），確認後續 `npm run db:migrate` 不再重跑基線遷移。
+
+> 舊版 `db/01_schema.sql`、`db/03_staff_and_quote_token.sql`、`db/04_order_form_fields.sql` 僅供歷史參考，未來所有 Schema 變更請統一修改 `src/db/schema.ts` 並執行 `npm run db:generate` 產生新的遷移檔。`db/02_seed_edm.sql` 保留作為 `npm run db:seed:catalog` 的種子資料來源。
 
 ---
 

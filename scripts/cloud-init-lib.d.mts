@@ -1,8 +1,10 @@
+export declare const CATALOG_SEED_FILE: string;
 export declare const SQL_INIT_FILES: readonly string[];
 
 export interface DbInitConfig {
   databaseUrl: string;
   force: boolean;
+  skipSeed: boolean;
 }
 
 export interface R2SyncConfig {

@@ -1,6 +1,7 @@
+export const CATALOG_SEED_FILE = "02_seed_edm.sql";
+
 export const SQL_INIT_FILES = [
   "01_schema.sql",
-  "02_seed_edm.sql",
   "03_staff_and_quote_token.sql",
   "04_order_form_fields.sql",
 ];
@@ -20,6 +21,7 @@ export function resolveDbInitConfig(env = process.env, argv = []) {
   return {
     databaseUrl,
     force: argv.includes("--force"),
+    skipSeed: argv.includes("--skip-seed"),
   };
 }
 
