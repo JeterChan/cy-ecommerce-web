@@ -5,8 +5,54 @@ export const SQL_INIT_FILES = [
   "04_order_form_fields.sql",
 ];
 
+const R2_MEDIA_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
+const WHITELISTED_MEDIA_PATH_RE = /(?:^|\/)cropped_images\/(?:.*\/)?[^/]+\.(?:jpe?g|png|webp)$/i;
+
 function stripTrailingSlash(url) {
   return url.replace(/\/+$/, "");
+}
+
+export function isWhitelistedMediaPath(relativePath) {
+  if (typeof relativePath !== "string" || !relativePath) {
+    return false;
+  }
+  const normalized = relativePath.replace(/\\/g, "/").replace(/^\/+/, "");
+  return WHITELISTED_MEDIA_PATH_RE.test(normalized);
+}
+
+export function buildR2SyncArgs({ localRoot, bucketName, s3Endpoint, dryRun = false }) {
+  const args = [
+    "s3",
+    "sync",
+    localRoot,
+    `s3://${bucketName}`,
+    "--endpoint-url",
+    s3Endpoint,
+    "--region",
+    "auto",
+    "--exclude",
+    "*",
+  ];
+
+  for (const ext of R2_MEDIA_EXTENSIONS) {
+    const upperExt = ext.toUpperCase();
+    args.push(
+      "--include",
+      `cropped_images/*${ext}`,
+      "--include",
+      `cropped_images/*${upperExt}`,
+      "--include",
+      `*/cropped_images/*${ext}`,
+      "--include",
+      `*/cropped_images/*${upperExt}`,
+    );
+  }
+
+  if (dryRun) {
+    args.push("--dryrun");
+  }
+
+  return args;
 }
 
 export function resolveDbInitConfig(env = process.env, argv = []) {
