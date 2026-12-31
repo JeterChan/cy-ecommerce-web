@@ -5,20 +5,22 @@ locals {
   vercel_env_targets = ["production", "preview"]
 
   plain_vercel_env_vars = {
-    APP_BASE_URL            = local.effective_app_url
-    MEDIA_BASE_URL          = local.r2_public_base_url
-    ROBOTS_DISALLOW_ALL     = tostring(var.robots_disallow_all)
-    PG_POOL_MAX             = "5"
-    PG_POOL_IDLE_TIMEOUT_MS = "10000"
-    OWNER_NOTIFY_EMAIL      = var.owner_notify_email
-    SMTP_HOST               = var.smtp_host
-    SMTP_PORT               = var.smtp_port
-    SMTP_SECURE             = var.smtp_secure
-    SMTP_USER               = var.smtp_user
-    SMTP_FROM               = var.smtp_from
-    NEXT_PUBLIC_LINE_OA_ID  = var.next_public_line_oa_id
-    NEXT_PUBLIC_LINE_OA_URL = var.next_public_line_oa_url
-    LOG_LEVEL               = "info"
+    APP_BASE_URL                = local.effective_app_url
+    MEDIA_BASE_URL              = local.r2_public_base_url
+    ROBOTS_DISALLOW_ALL         = tostring(var.robots_disallow_all)
+    PG_POOL_MAX                 = "5"
+    PG_POOL_IDLE_TIMEOUT_MS     = "10000"
+    OWNER_NOTIFY_EMAIL          = var.owner_notify_email
+    SMTP_HOST                   = var.smtp_host
+    SMTP_PORT                   = var.smtp_port
+    SMTP_SECURE                 = var.smtp_secure
+    SMTP_USER                   = var.smtp_user
+    SMTP_FROM                   = var.smtp_from
+    NEXT_PUBLIC_LINE_OA_ID      = var.next_public_line_oa_id
+    NEXT_PUBLIC_LINE_OA_URL     = var.next_public_line_oa_url
+    OTEL_EXPORTER_OTLP_ENDPOINT = var.otel_exporter_otlp_endpoint
+    OTEL_SERVICE_NAME           = var.otel_service_name
+    LOG_LEVEL                   = "info"
   }
 }
 
@@ -112,6 +114,16 @@ resource "vercel_project_environment_variable" "line_owner_user_id" {
   project_id = vercel_project.web.id
   key        = "LINE_OWNER_USER_ID"
   value      = var.line_owner_user_id
+  sensitive  = true
+  target     = local.vercel_env_targets
+}
+
+resource "vercel_project_environment_variable" "otel_exporter_otlp_headers" {
+  count = nonsensitive(var.otel_exporter_otlp_headers != "") ? 1 : 0
+
+  project_id = vercel_project.web.id
+  key        = "OTEL_EXPORTER_OTLP_HEADERS"
+  value      = var.otel_exporter_otlp_headers
   sensitive  = true
   target     = local.vercel_env_targets
 }
