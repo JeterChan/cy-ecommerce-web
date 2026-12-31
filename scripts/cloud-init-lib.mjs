@@ -20,6 +20,10 @@ export function isWhitelistedMediaPath(relativePath) {
   return WHITELISTED_MEDIA_PATH_RE.test(normalized);
 }
 
+function toCaseInsensitiveGlobExt(ext) {
+  return ext.replace(/[a-z]/gi, (ch) => `[${ch.toLowerCase()}${ch.toUpperCase()}]`);
+}
+
 export function buildR2SyncArgs({ localRoot, bucketName, s3Endpoint, dryRun = false }) {
   const args = [
     "s3",
@@ -35,16 +39,12 @@ export function buildR2SyncArgs({ localRoot, bucketName, s3Endpoint, dryRun = fa
   ];
 
   for (const ext of R2_MEDIA_EXTENSIONS) {
-    const upperExt = ext.toUpperCase();
+    const extPattern = toCaseInsensitiveGlobExt(ext);
     args.push(
       "--include",
-      `cropped_images/*${ext}`,
+      `cropped_images/*${extPattern}`,
       "--include",
-      `cropped_images/*${upperExt}`,
-      "--include",
-      `*/cropped_images/*${ext}`,
-      "--include",
-      `*/cropped_images/*${upperExt}`,
+      `*/cropped_images/*${extPattern}`,
     );
   }
 

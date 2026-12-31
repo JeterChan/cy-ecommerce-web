@@ -58,9 +58,11 @@ describe("Cloud DB init & R2 sync script seams (Seam 4)", () => {
   it("accepts only cropped_images image files in whitelist check", () => {
     expect(isWhitelistedMediaPath("202604/cropped_images/item-1.jpg")).toBe(true);
     expect(isWhitelistedMediaPath("202604/cropped_images/item-1.JPG")).toBe(true);
+    expect(isWhitelistedMediaPath("202604/cropped_images/item-1.Jpg")).toBe(true);
     expect(isWhitelistedMediaPath("202604/cropped_images/item-2.jpeg")).toBe(true);
     expect(isWhitelistedMediaPath("202604/cropped_images/item-3.PNG")).toBe(true);
     expect(isWhitelistedMediaPath("202604/cropped_images/item-4.webp")).toBe(true);
+    expect(isWhitelistedMediaPath("202604/cropped_images/item-4.WebP")).toBe(true);
     expect(isWhitelistedMediaPath("cropped_images/single-edition.WEBP")).toBe(true);
     expect(isWhitelistedMediaPath("202604/cropped_images/sub/item-5.jpg")).toBe(true);
     expect(isWhitelistedMediaPath("202604\\cropped_images\\win-item.jpg")).toBe(true);
@@ -103,16 +105,16 @@ describe("Cloud DB init & R2 sync script seams (Seam 4)", () => {
       .map((arg, index) => (arg === "--include" ? baseArgs[index + 1] : null))
       .filter((val): val is string => val !== null);
 
-    expect(includes).toContain("cropped_images/*.jpg");
-    expect(includes).toContain("cropped_images/*.JPG");
-    expect(includes).toContain("*/cropped_images/*.jpg");
-    expect(includes).toContain("*/cropped_images/*.JPG");
-    expect(includes).toContain("cropped_images/*.jpeg");
-    expect(includes).toContain("*/cropped_images/*.JPEG");
-    expect(includes).toContain("cropped_images/*.png");
-    expect(includes).toContain("*/cropped_images/*.PNG");
-    expect(includes).toContain("cropped_images/*.webp");
-    expect(includes).toContain("*/cropped_images/*.WEBP");
+    expect(includes).toEqual([
+      "cropped_images/*.[jJ][pP][gG]",
+      "*/cropped_images/*.[jJ][pP][gG]",
+      "cropped_images/*.[jJ][pP][eE][gG]",
+      "*/cropped_images/*.[jJ][pP][eE][gG]",
+      "cropped_images/*.[pP][nN][gG]",
+      "*/cropped_images/*.[pP][nN][gG]",
+      "cropped_images/*.[wW][eE][bB][pP]",
+      "*/cropped_images/*.[wW][eE][bB][pP]",
+    ]);
 
     expect(baseArgs).not.toContain("--dryrun");
 
