@@ -25,7 +25,44 @@ vi.mock("@opentelemetry/instrumentation-pg", () => ({
   PgInstrumentation: vi.fn(),
 }));
 
-import { registerNodeInstrumentation } from "./instrumentation.node";
+import { parseOtlpHeaders, registerNodeInstrumentation } from "./instrumentation.node";
+
+describe("parseOtlpHeaders", () => {
+  it("returns undefined for unset or whitespace-only values", () => {
+    expect(parseOtlpHeaders(undefined)).toBeUndefined();
+    expect(parseOtlpHeaders("")).toBeUndefined();
+    expect(parseOtlpHeaders("   \t  ")).toBeUndefined();
+  });
+
+  it("decodes percent-encoded Basic Auth values and preserves trailing Base64 padding", () => {
+    expect(parseOtlpHeaders("Authorization=Basic%20dXNlcjpwYXNz==")).toEqual({
+      Authorization: "Basic dXNlcjpwYXNz==",
+    });
+  });
+
+  it("parses multiple comma-separated headers and trims keys and values", () => {
+    expect(parseOtlpHeaders(" Authorization = Basic abc , X-Scope-OrgID = tenant-1 ")).toEqual({
+      Authorization: "Basic abc",
+      "X-Scope-OrgID": "tenant-1",
+    });
+  });
+
+  it("skips malformed entries without '=' or with empty keys", () => {
+    expect(parseOtlpHeaders("invalid,=empty-key,   =blank-key,X-Valid=ok,")).toEqual({
+      "X-Valid": "ok",
+    });
+  });
+
+  it("returns undefined when all entries are malformed", () => {
+    expect(parseOtlpHeaders("no-equals,=missing-key, ,")).toBeUndefined();
+  });
+
+  it("falls back to raw value when percent-decoding fails", () => {
+    expect(parseOtlpHeaders("X-Bad=%E0%A4%A")).toEqual({
+      "X-Bad": "%E0%A4%A",
+    });
+  });
+});
 
 describe("registerNodeInstrumentation (OTel silent fallback)", () => {
   beforeEach(() => {
@@ -82,5 +119,45 @@ describe("registerNodeInstrumentation (OTel silent fallback)", () => {
     });
     expect(nodeSdkConstructorMock).toHaveBeenCalledTimes(1);
     expect(startMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("forwards decoded Basic Auth and multiple headers to OTLPTraceExporter", () => {
+    registerNodeInstrumentation({
+      OTEL_EXPORTER_OTLP_ENDPOINT: "https://otlp-gateway.grafana.net/otlp",
+      OTEL_EXPORTER_OTLP_HEADERS:
+        "Authorization=Basic%20dXNlcjpwYXNz==,X-Scope-OrgID=tenant-1,malformed",
+    });
+
+    expect(otlpExporterConstructorMock).toHaveBeenCalledWith({
+      url: "https://otlp-gateway.grafana.net/otlp/v1/traces",
+      headers: {
+        Authorization: "Basic dXNlcjpwYXNz==",
+        "X-Scope-OrgID": "tenant-1",
+      },
+    });
+    expect(nodeSdkConstructorMock).toHaveBeenCalledTimes(1);
+    expect(startMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("omits headers option when OTEL_EXPORTER_OTLP_HEADERS is blank or has no valid entries", () => {
+    registerNodeInstrumentation({
+      OTEL_EXPORTER_OTLP_ENDPOINT: "https://otel.example.com",
+      OTEL_EXPORTER_OTLP_HEADERS: "   ",
+    });
+
+    expect(otlpExporterConstructorMock).toHaveBeenLastCalledWith({
+      url: "https://otel.example.com/v1/traces",
+    });
+    expect(otlpExporterConstructorMock.mock.lastCall?.[0]).not.toHaveProperty("headers");
+
+    registerNodeInstrumentation({
+      OTEL_EXPORTER_OTLP_ENDPOINT: "https://otel.example.com",
+      OTEL_EXPORTER_OTLP_HEADERS: "invalid,=empty",
+    });
+
+    expect(otlpExporterConstructorMock).toHaveBeenLastCalledWith({
+      url: "https://otel.example.com/v1/traces",
+    });
+    expect(otlpExporterConstructorMock.mock.lastCall?.[0]).not.toHaveProperty("headers");
   });
 });
