@@ -1,5 +1,5 @@
 {
-  "id": "f9831d50-74e7-458b-a262-41d534812443",
+  "id": "924ccd1d-61c5-4f6b-9196-3c265c9bc68a",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -162,7 +162,65 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_catalog_items_edition_page": {
+          "name": "idx_catalog_items_edition_page",
+          "columns": [
+            {
+              "expression": "edition_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "page_number",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_catalog_items_variant": {
+          "name": "idx_catalog_items_variant",
+          "columns": [
+            {
+              "expression": "variant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_catalog_items_code": {
+          "name": "idx_catalog_items_code",
+          "columns": [
+            {
+              "expression": "edition_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "edition_product_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "catalog_items_edition_id_catalog_editions_id_fk": {
           "name": "catalog_items_edition_id_catalog_editions_id_fk",
@@ -194,7 +252,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "chk_catalog_items_bbox_1000": {
+          "name": "chk_catalog_items_bbox_1000",
+          "value": "\"catalog_items\".\"bbox_1000\" IS NULL OR (array_length(\"catalog_items\".\"bbox_1000\", 1) = 4 AND \"catalog_items\".\"bbox_1000\"[1] >= 0 AND \"catalog_items\".\"bbox_1000\"[1] < \"catalog_items\".\"bbox_1000\"[3] AND \"catalog_items\".\"bbox_1000\"[3] <= 1000 AND \"catalog_items\".\"bbox_1000\"[2] >= 0 AND \"catalog_items\".\"bbox_1000\"[2] < \"catalog_items\".\"bbox_1000\"[4] AND \"catalog_items\".\"bbox_1000\"[4] <= 1000)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.categories": {
@@ -269,8 +332,44 @@
           "default": "now()"
         }
       },
-      "indexes": {},
-      "foreignKeys": {},
+      "indexes": {
+        "idx_categories_parent": {
+          "name": "idx_categories_parent",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sort_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "categories_parent_id_categories_id_fk": {
+          "name": "categories_parent_id_categories_id_fk",
+          "tableFrom": "categories",
+          "tableTo": "categories",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "categories_slug_unique": {
@@ -409,7 +508,55 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_customers_tax_id": {
+          "name": "idx_customers_tax_id",
+          "columns": [
+            {
+              "expression": "tax_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"customers\".\"tax_id\" <> ''",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_customers_email": {
+          "name": "idx_customers_email",
+          "columns": [
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"customers\".\"email\" <> ''",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_customers_type": {
+          "name": "idx_customers_type",
+          "columns": [
+            {
+              "expression": "customer_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -441,7 +588,23 @@
           "default": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_product_categories_cat": {
+          "name": "idx_product_categories_cat",
+          "columns": [
+            {
+              "expression": "category_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "product_categories_product_id_products_id_fk": {
           "name": "product_categories_product_id_products_id_fk",
@@ -569,7 +732,67 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_media_product": {
+          "name": "idx_media_product",
+          "columns": [
+            {
+              "expression": "product_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sort_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_media_variant": {
+          "name": "idx_media_variant",
+          "columns": [
+            {
+              "expression": "variant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sort_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"product_media\".\"variant_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "uq_media_product_primary": {
+          "name": "uq_media_product_primary",
+          "columns": [
+            {
+              "expression": "product_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"product_media\".\"variant_id\" IS NULL AND \"product_media\".\"is_primary\" = TRUE",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "product_media_product_id_products_id_fk": {
           "name": "product_media_product_id_products_id_fk",
@@ -601,7 +824,16 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "chk_media_width_px": {
+          "name": "chk_media_width_px",
+          "value": "\"product_media\".\"width_px\" IS NULL OR \"product_media\".\"width_px\" > 0"
+        },
+        "chk_media_height_px": {
+          "name": "chk_media_height_px",
+          "value": "\"product_media\".\"height_px\" IS NULL OR \"product_media\".\"height_px\" > 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.product_tags": {
@@ -621,7 +853,23 @@
           "notNull": true
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_product_tags_tag": {
+          "name": "idx_product_tags_tag",
+          "columns": [
+            {
+              "expression": "tag_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "product_tags_product_id_products_id_fk": {
           "name": "product_tags_product_id_products_id_fk",
@@ -749,7 +997,11 @@
           "name": "is_oversize_shipping",
           "type": "boolean",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "generated": {
+            "as": "(COALESCE(\"length_cm\", 0) + COALESCE(\"width_cm\", 0) + COALESCE(\"height_cm\", 0)) > 150",
+            "type": "stored"
+          }
         },
         "specs_json": {
           "name": "specs_json",
@@ -829,7 +1081,90 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_variants_product": {
+          "name": "idx_variants_product",
+          "columns": [
+            {
+              "expression": "product_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sort_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_variants_status": {
+          "name": "idx_variants_status",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_variants_sku_trgm": {
+          "name": "idx_variants_sku_trgm",
+          "columns": [
+            {
+              "expression": "sku_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "gin_trgm_ops"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
+        },
+        "idx_variants_specs_gin": {
+          "name": "idx_variants_specs_gin",
+          "columns": [
+            {
+              "expression": "specs_json",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
+        },
+        "idx_variants_options_gin": {
+          "name": "idx_variants_options_gin",
+          "columns": [
+            {
+              "expression": "option_values",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "product_variants_product_id_products_id_fk": {
           "name": "product_variants_product_id_products_id_fk",
@@ -856,7 +1191,36 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "chk_variants_list_price": {
+          "name": "chk_variants_list_price",
+          "value": "\"product_variants\".\"list_price\" IS NULL OR \"product_variants\".\"list_price\" >= 0"
+        },
+        "chk_variants_sale_price": {
+          "name": "chk_variants_sale_price",
+          "value": "\"product_variants\".\"sale_price\" IS NULL OR \"product_variants\".\"sale_price\" >= 0"
+        },
+        "chk_variants_length_cm": {
+          "name": "chk_variants_length_cm",
+          "value": "\"product_variants\".\"length_cm\" IS NULL OR \"product_variants\".\"length_cm\" >= 0"
+        },
+        "chk_variants_width_cm": {
+          "name": "chk_variants_width_cm",
+          "value": "\"product_variants\".\"width_cm\" IS NULL OR \"product_variants\".\"width_cm\" >= 0"
+        },
+        "chk_variants_height_cm": {
+          "name": "chk_variants_height_cm",
+          "value": "\"product_variants\".\"height_cm\" IS NULL OR \"product_variants\".\"height_cm\" >= 0"
+        },
+        "chk_variants_stock_qty": {
+          "name": "chk_variants_stock_qty",
+          "value": "\"product_variants\".\"stock_qty\" IS NULL OR \"product_variants\".\"stock_qty\" >= 0"
+        },
+        "chk_variants_min_order_qty": {
+          "name": "chk_variants_min_order_qty",
+          "value": "\"product_variants\".\"min_order_qty\" >= 1"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.products": {
@@ -924,7 +1288,39 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_products_active": {
+          "name": "idx_products_active",
+          "columns": [
+            {
+              "expression": "is_active",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_products_name_trgm": {
+          "name": "idx_products_name_trgm",
+          "columns": [
+            {
+              "expression": "name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "gin_trgm_ops"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "products_default_category_id_categories_id_fk": {
           "name": "products_default_category_id_categories_id_fk",
@@ -1033,7 +1429,11 @@
           "name": "line_total",
           "type": "numeric(12, 2)",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "generated": {
+            "as": "CASE WHEN \"unit_price\" IS NULL THEN NULL ELSE (\"unit_price\" * \"quantity\") + \"addon_fee\" END",
+            "type": "stored"
+          }
         },
         "custom_request": {
           "name": "custom_request",
@@ -1057,7 +1457,45 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_quote_items_quote": {
+          "name": "idx_quote_items_quote",
+          "columns": [
+            {
+              "expression": "quote_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sort_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_quote_items_variant": {
+          "name": "idx_quote_items_variant",
+          "columns": [
+            {
+              "expression": "variant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"quote_items\".\"variant_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "quote_items_quote_id_quotes_id_fk": {
           "name": "quote_items_quote_id_quotes_id_fk",
@@ -1089,7 +1527,20 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "chk_quote_items_quantity": {
+          "name": "chk_quote_items_quantity",
+          "value": "\"quote_items\".\"quantity\" >= 1"
+        },
+        "chk_quote_items_unit_price": {
+          "name": "chk_quote_items_unit_price",
+          "value": "\"quote_items\".\"unit_price\" IS NULL OR \"quote_items\".\"unit_price\" >= 0"
+        },
+        "chk_quote_items_addon_fee": {
+          "name": "chk_quote_items_addon_fee",
+          "value": "\"quote_items\".\"addon_fee\" >= 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.quotes": {
@@ -1121,7 +1572,8 @@
           "name": "share_token",
           "type": "varchar(64)",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "default": "encode(gen_random_bytes(24), 'hex')"
         },
         "customer_id": {
           "name": "customer_id",
@@ -1315,7 +1767,61 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_quotes_status_created": {
+          "name": "idx_quotes_status_created",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_quotes_customer": {
+          "name": "idx_quotes_customer",
+          "columns": [
+            {
+              "expression": "customer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"quotes\".\"customer_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_quotes_valid_until": {
+          "name": "idx_quotes_valid_until",
+          "columns": [
+            {
+              "expression": "valid_until",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"quotes\".\"status\" = 'quoted'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "quotes_customer_id_customers_id_fk": {
           "name": "quotes_customer_id_customers_id_fk",
@@ -1349,7 +1855,36 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "chk_quotes_subtotal_eligible": {
+          "name": "chk_quotes_subtotal_eligible",
+          "value": "\"quotes\".\"subtotal_eligible\" >= 0"
+        },
+        "chk_quotes_subtotal_ineligible": {
+          "name": "chk_quotes_subtotal_ineligible",
+          "value": "\"quotes\".\"subtotal_ineligible\" >= 0"
+        },
+        "chk_quotes_discount_rate": {
+          "name": "chk_quotes_discount_rate",
+          "value": "\"quotes\".\"discount_rate\" > 0 AND \"quotes\".\"discount_rate\" <= 1"
+        },
+        "chk_quotes_discount_amount": {
+          "name": "chk_quotes_discount_amount",
+          "value": "\"quotes\".\"discount_amount\" >= 0"
+        },
+        "chk_quotes_shipping_fee": {
+          "name": "chk_quotes_shipping_fee",
+          "value": "\"quotes\".\"shipping_fee\" >= 0"
+        },
+        "chk_quotes_extra_fee": {
+          "name": "chk_quotes_extra_fee",
+          "value": "\"quotes\".\"extra_fee\" >= 0"
+        },
+        "chk_quotes_total_amount": {
+          "name": "chk_quotes_total_amount",
+          "value": "\"quotes\".\"total_amount\" >= 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.staff_users": {
