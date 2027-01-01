@@ -2,24 +2,31 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { buildR2SyncArgs, isWhitelistedMediaPath, resolveR2SyncConfig } from "./cloud-init-lib.mjs";
+import {
+  ACTIVE_EDITION_FOLDERS,
+  buildR2SyncArgs,
+  isWhitelistedMediaPath,
+  resolveR2SyncConfig,
+} from "./cloud-init-lib.mjs";
 
 const USAGE = `用法：
   AWS_ACCESS_KEY_ID=<id> AWS_SECRET_ACCESS_KEY=<secret> \\
   R2_BUCKET_NAME=<bucket> R2_S3_ENDPOINT=<endpoint> [R2_PUBLIC_BASE_URL=<url>] \\
-  npm run cloud:sync-r2 [-- --dry-run]
+  npm run cloud:sync-r2 [-- --dry-run] [--delete]
 
   AWS_ACCESS_KEY_ID=<id> AWS_SECRET_ACCESS_KEY=<secret> \\
-  npm run cloud:sync-r2 -- --from-terraform [--dry-run]
+  npm run cloud:sync-r2 -- --from-terraform [--dry-run] [--delete]
 
 選項：
   --from-terraform  從 infra/terraform 自動讀取 r2_bucket_name、r2_s3_endpoint、r2_public_base_url
-  --dry-run         僅預覽符合白名單的同步清單，不實際上傳也不抽查公開網址
+  --dry-run         僅預覽符合白名單的同步清單，不實際上傳或刪除，也不抽查公開網址
+  --delete          刪除遠端符合同步白名單但本機不存在的物件（請先搭配 --dry-run 確認）
   -h, --help        顯示此說明
 
 同步白名單：
-  僅同步 cropped_images/ 目錄下的 .jpg、.jpeg、.png、.webp（含大小寫副檔名）；
-  其餘目錄與 .pdf、.json、.csv、.DS_Store 等非圖片檔案一律排除。
+  僅同步保留期別目錄（${ACTIVE_EDITION_FOLDERS.join("、")}）內 cropped_images/ 的
+  .jpg、.jpeg、.png、.webp（含大小寫副檔名）；其餘目錄與 .pdf、.json、.csv、.DS_Store
+  等非圖片檔案一律排除。
 
 環境變數：
   AWS_ACCESS_KEY_ID      R2 S3 API Access Key ID（必填）
@@ -69,6 +76,7 @@ async function main() {
   }
 
   const dryRun = argv.includes("--dry-run");
+  const deleteExtraneous = argv.includes("--delete");
   const env = { ...process.env };
 
   if (argv.includes("--from-terraform")) {
@@ -93,7 +101,7 @@ async function main() {
     throw new Error("缺少 R2 S3 API 憑證（請設定 AWS_ACCESS_KEY_ID 與 AWS_SECRET_ACCESS_KEY）。");
   }
 
-  const awsArgs = buildR2SyncArgs({ localRoot, bucketName, s3Endpoint, dryRun });
+  const awsArgs = buildR2SyncArgs({ localRoot, bucketName, s3Endpoint, dryRun, deleteExtraneous });
 
   console.log(`→ 同步 ${localRoot} 至 s3://${bucketName} (${s3Endpoint})...`);
   try {

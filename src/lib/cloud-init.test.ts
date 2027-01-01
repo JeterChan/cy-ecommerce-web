@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ACTIVE_EDITION_FOLDERS,
   CATALOG_SEED_FILE,
   SQL_INIT_FILES,
   buildR2SyncArgs,
@@ -57,31 +58,42 @@ describe("Cloud DB init & R2 sync script seams (Seam 4)", () => {
     });
   });
 
-  it("accepts only cropped_images image files in whitelist check", () => {
-    expect(isWhitelistedMediaPath("202604/cropped_images/item-1.jpg")).toBe(true);
-    expect(isWhitelistedMediaPath("202604/cropped_images/item-1.JPG")).toBe(true);
-    expect(isWhitelistedMediaPath("202604/cropped_images/item-1.Jpg")).toBe(true);
-    expect(isWhitelistedMediaPath("202604/cropped_images/item-2.jpeg")).toBe(true);
-    expect(isWhitelistedMediaPath("202604/cropped_images/item-3.PNG")).toBe(true);
-    expect(isWhitelistedMediaPath("202604/cropped_images/item-4.webp")).toBe(true);
-    expect(isWhitelistedMediaPath("202604/cropped_images/item-4.WebP")).toBe(true);
-    expect(isWhitelistedMediaPath("cropped_images/single-edition.WEBP")).toBe(true);
-    expect(isWhitelistedMediaPath("202604/cropped_images/sub/item-5.jpg")).toBe(true);
-    expect(isWhitelistedMediaPath("202604\\cropped_images\\win-item.jpg")).toBe(true);
+  it("defines ACTIVE_EDITION_FOLDERS with only the kept catalog edition directories", () => {
+    expect(ACTIVE_EDITION_FOLDERS).toEqual(["駿英-202701", "駿英-202609"]);
+  });
 
-    expect(isWhitelistedMediaPath("202604/edm.pdf")).toBe(false);
-    expect(isWhitelistedMediaPath("202604/cropped_images/source.pdf")).toBe(false);
-    expect(isWhitelistedMediaPath("202604/cropped_images/metadata.json")).toBe(false);
-    expect(isWhitelistedMediaPath("202604/cropped_images/items.csv")).toBe(false);
-    expect(isWhitelistedMediaPath("202604/cropped_images/.DS_Store")).toBe(false);
-    expect(isWhitelistedMediaPath("202604/other/item-1.jpg")).toBe(false);
+  it("accepts only cropped_images image files under active edition folders in whitelist check", () => {
+    expect(isWhitelistedMediaPath("駿英-202701/cropped_images/item-1.jpg")).toBe(true);
+    expect(isWhitelistedMediaPath("駿英-202701/cropped_images/item-1.JPG")).toBe(true);
+    expect(isWhitelistedMediaPath("駿英-202701/cropped_images/item-1.Jpg")).toBe(true);
+    expect(isWhitelistedMediaPath("駿英-202701/cropped_images/item-2.jpeg")).toBe(true);
+    expect(isWhitelistedMediaPath("駿英-202701/cropped_images/item-3.PNG")).toBe(true);
+    expect(isWhitelistedMediaPath("駿英-202701/cropped_images/item-4.webp")).toBe(true);
+    expect(isWhitelistedMediaPath("駿英-202701/cropped_images/item-4.WebP")).toBe(true);
+    expect(isWhitelistedMediaPath("駿英-202701/cropped_images/sub/item-5.jpg")).toBe(true);
+    expect(isWhitelistedMediaPath("駿英-202701\\cropped_images\\win-item.jpg")).toBe(true);
+    expect(isWhitelistedMediaPath("駿英-202609/cropped_images/item-2.jpg")).toBe(true);
+    expect(isWhitelistedMediaPath("cropped_images/single-edition.WEBP")).toBe(true);
+
+    // 拒絕已淘汰或未知期別目錄
+    expect(isWhitelistedMediaPath("2025_聖誕節/cropped_images/item-1.jpg")).toBe(false);
+    expect(isWhitelistedMediaPath("2026_春節/cropped_images/item-1.jpg")).toBe(false);
+    expect(isWhitelistedMediaPath("202604/cropped_images/item-1.jpg")).toBe(false);
+
+    // 拒絕非圖片檔與不符合目錄結構的路徑
+    expect(isWhitelistedMediaPath("駿英-202701/edm.pdf")).toBe(false);
+    expect(isWhitelistedMediaPath("駿英-202701/cropped_images/source.pdf")).toBe(false);
+    expect(isWhitelistedMediaPath("駿英-202701/cropped_images/metadata.json")).toBe(false);
+    expect(isWhitelistedMediaPath("駿英-202701/cropped_images/items.csv")).toBe(false);
+    expect(isWhitelistedMediaPath("駿英-202701/cropped_images/.DS_Store")).toBe(false);
+    expect(isWhitelistedMediaPath("駿英-202701/other/item-1.jpg")).toBe(false);
     expect(isWhitelistedMediaPath("item-1.jpg")).toBe(false);
-    expect(isWhitelistedMediaPath("202604/my_cropped_images/item-1.jpg")).toBe(false);
-    expect(isWhitelistedMediaPath("202604/cropped_images_backup/item-1.jpg")).toBe(false);
+    expect(isWhitelistedMediaPath("駿英-202701/my_cropped_images/item-1.jpg")).toBe(false);
+    expect(isWhitelistedMediaPath("駿英-202701/cropped_images_backup/item-1.jpg")).toBe(false);
     expect(isWhitelistedMediaPath("")).toBe(false);
   });
 
-  it("builds aws s3 sync args with exclude-all whitelist and optional dryrun", () => {
+  it("builds aws s3 sync args with exact active edition folder includes and optional flags", () => {
     const baseArgs = buildR2SyncArgs({
       localRoot: "/tmp/edm-media",
       bucketName: "cy-ecommerce-web-staging-media",
@@ -107,25 +119,33 @@ describe("Cloud DB init & R2 sync script seams (Seam 4)", () => {
       .map((arg, index) => (arg === "--include" ? baseArgs[index + 1] : null))
       .filter((val): val is string => val !== null);
 
+    expect(includes).not.toContain("*/cropped_images/*");
+    expect(includes.some((pattern) => pattern.startsWith("*/cropped_images/"))).toBe(false);
     expect(includes).toEqual([
-      "cropped_images/*.[jJ][pP][gG]",
-      "*/cropped_images/*.[jJ][pP][gG]",
-      "cropped_images/*.[jJ][pP][eE][gG]",
-      "*/cropped_images/*.[jJ][pP][eE][gG]",
-      "cropped_images/*.[pP][nN][gG]",
-      "*/cropped_images/*.[pP][nN][gG]",
-      "cropped_images/*.[wW][eE][bB][pP]",
-      "*/cropped_images/*.[wW][eE][bB][pP]",
+      "駿英-202701/cropped_images/*.[jJ][pP][gG]",
+      "駿英-202609/cropped_images/*.[jJ][pP][gG]",
+      "駿英-202701/cropped_images/*.[jJ][pP][eE][gG]",
+      "駿英-202609/cropped_images/*.[jJ][pP][eE][gG]",
+      "駿英-202701/cropped_images/*.[pP][nN][gG]",
+      "駿英-202609/cropped_images/*.[pP][nN][gG]",
+      "駿英-202701/cropped_images/*.[wW][eE][bB][pP]",
+      "駿英-202609/cropped_images/*.[wW][eE][bB][pP]",
     ]);
 
+    expect(baseArgs).not.toContain("--delete");
     expect(baseArgs).not.toContain("--dryrun");
 
-    const dryRunArgs = buildR2SyncArgs({
+    const deleteDryRunArgs = buildR2SyncArgs({
       localRoot: "/tmp/edm-media",
       bucketName: "cy-ecommerce-web-staging-media",
       s3Endpoint: "https://acct123.r2.cloudflarestorage.com",
+      deleteExtraneous: true,
       dryRun: true,
     });
-    expect(dryRunArgs.at(-1)).toBe("--dryrun");
+    const deleteIndex = deleteDryRunArgs.indexOf("--delete");
+    const dryRunIndex = deleteDryRunArgs.indexOf("--dryrun");
+    expect(deleteIndex).toBeGreaterThan(-1);
+    expect(dryRunIndex).toBeGreaterThan(deleteIndex);
+    expect(deleteDryRunArgs.at(-1)).toBe("--dryrun");
   });
 });
