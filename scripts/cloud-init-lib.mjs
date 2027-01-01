@@ -6,26 +6,47 @@ export const SQL_INIT_FILES = [
   "04_order_form_fields.sql",
 ];
 
+export const ACTIVE_EDITION_FOLDERS = ["駿英-202701", "駿英-202609"];
+
 const R2_MEDIA_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
-const WHITELISTED_MEDIA_PATH_RE = /(?:^|\/)cropped_images\/(?:.*\/)?[^/]+\.(?:jpe?g|png|webp)$/i;
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 function stripTrailingSlash(url) {
   return url.replace(/\/+$/, "");
 }
 
-export function isWhitelistedMediaPath(relativePath) {
+export function isWhitelistedMediaPath(relativePath, allowedFolders = ACTIVE_EDITION_FOLDERS) {
   if (typeof relativePath !== "string" || !relativePath) {
     return false;
   }
   const normalized = relativePath.replace(/\\/g, "/").replace(/^\/+/, "");
-  return WHITELISTED_MEDIA_PATH_RE.test(normalized);
+  const folderAlternation = allowedFolders
+    .filter((folder) => typeof folder === "string" && folder.length > 0)
+    .map((folder) => escapeRegExp(folder.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "")))
+    .join("|");
+  const prefixPattern = folderAlternation ? `(?:(?:${folderAlternation})/)?` : "";
+  const pattern = new RegExp(
+    `^${prefixPattern}cropped_images/(?:.*/)?[^/]+\\.(?:jpe?g|png|webp)$`,
+    "i",
+  );
+  return pattern.test(normalized);
 }
 
 function toCaseInsensitiveGlobExt(ext) {
   return ext.replace(/[a-z]/gi, (ch) => `[${ch.toLowerCase()}${ch.toUpperCase()}]`);
 }
 
-export function buildR2SyncArgs({ localRoot, bucketName, s3Endpoint, dryRun = false }) {
+export function buildR2SyncArgs({
+  localRoot,
+  bucketName,
+  s3Endpoint,
+  dryRun = false,
+  deleteExtraneous = false,
+  editionFolders = ACTIVE_EDITION_FOLDERS,
+}) {
   const args = [
     "s3",
     "sync",
@@ -41,12 +62,13 @@ export function buildR2SyncArgs({ localRoot, bucketName, s3Endpoint, dryRun = fa
 
   for (const ext of R2_MEDIA_EXTENSIONS) {
     const extPattern = toCaseInsensitiveGlobExt(ext);
-    args.push(
-      "--include",
-      `cropped_images/*${extPattern}`,
-      "--include",
-      `*/cropped_images/*${extPattern}`,
-    );
+    for (const folder of editionFolders) {
+      args.push("--include", `${folder}/cropped_images/*${extPattern}`);
+    }
+  }
+
+  if (deleteExtraneous) {
+    args.push("--delete");
   }
 
   if (dryRun) {

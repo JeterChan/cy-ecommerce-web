@@ -1,5 +1,6 @@
 export declare const CATALOG_SEED_FILE: string;
 export declare const SQL_INIT_FILES: readonly string[];
+export declare const ACTIVE_EDITION_FOLDERS: readonly string[];
 
 export interface DbInitConfig {
   databaseUrl: string;
@@ -19,9 +20,14 @@ export interface BuildR2SyncArgsOptions {
   bucketName: string;
   s3Endpoint: string;
   dryRun?: boolean;
+  deleteExtraneous?: boolean;
+  editionFolders?: readonly string[];
 }
 
-export declare function isWhitelistedMediaPath(relativePath: string): boolean;
+export declare function isWhitelistedMediaPath(
+  relativePath: string,
+  allowedFolders?: readonly string[],
+): boolean;
 
 export declare function buildR2SyncArgs(options: BuildR2SyncArgsOptions): string[];
 
