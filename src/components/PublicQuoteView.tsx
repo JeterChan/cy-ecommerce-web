@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ClassicOrderFormSheet } from "@/components/ClassicOrderFormSheet";
 import { LineOfficialCard } from "@/components/LineOfficialCard";
 import { COMPANY_INFO } from "@/lib/company";
 import type { PublicQuoteDetail } from "@/lib/quotes";
@@ -72,8 +73,15 @@ function formatDateTime(iso: string | null): string {
   }
 }
 
-export function PublicQuoteView({ initialQuote }: { initialQuote: PublicQuoteDetail }) {
+export function PublicQuoteView({
+  initialQuote,
+  initialFormat = "modern",
+}: {
+  initialQuote: PublicQuoteDetail;
+  initialFormat?: "modern" | "classic";
+}) {
   const [quote, setQuote] = useState<PublicQuoteDetail>(initialQuote);
+  const [viewFormat, setViewFormat] = useState<"modern" | "classic">(initialFormat);
   const [confirming, setConfirming] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -123,6 +131,37 @@ export function PublicQuoteView({ initialQuote }: { initialQuote: PublicQuoteDet
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="單據顯示格式"
+            className="inline-flex overflow-hidden rounded-lg border border-slate-300 bg-slate-50 p-0.5 text-xs font-semibold"
+          >
+            <button
+              type="button"
+              aria-pressed={viewFormat === "modern"}
+              onClick={() => setViewFormat("modern")}
+              className={`rounded-md px-3 py-1.5 transition-colors ${
+                viewFormat === "modern"
+                  ? "bg-slate-900 text-white shadow-xs"
+                  : "text-slate-700 hover:bg-white"
+              }`}
+            >
+              線上報價單
+            </button>
+            <button
+              type="button"
+              aria-pressed={viewFormat === "classic"}
+              onClick={() => setViewFormat("classic")}
+              className={`rounded-md px-3 py-1.5 transition-colors ${
+                viewFormat === "classic"
+                  ? "bg-slate-900 text-white shadow-xs"
+                  : "text-slate-700 hover:bg-white"
+              }`}
+            >
+              傳統訂購單格式
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={() => window.print()}
@@ -166,253 +205,259 @@ export function PublicQuoteView({ initialQuote }: { initialQuote: PublicQuoteDet
       </div>
 
       {/* Formal A4 Printable Quote Sheet */}
-      <article className="mx-auto max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10 print:rounded-none print:border-0 print:p-0 print:shadow-none">
-        {/* Letterhead */}
-        <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-900 pb-5">
-          <div>
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-700 text-lg font-black text-white">
-                駿
-              </div>
-              <div className="space-y-0.5">
-                <h1 className="text-xl font-black tracking-wide text-slate-900">{documentTitle}</h1>
-                <p className="text-xs text-slate-600">
-                  TEL：{COMPANY_INFO.phones.join("、")}｜FAX：{COMPANY_INFO.fax}
-                </p>
-                <p className="text-xs text-slate-600">
-                  地址：{COMPANY_INFO.address}｜LINE 官方帳號：{COMPANY_INFO.lineOfficialId}
-                </p>
+      {viewFormat === "classic" ? (
+        <ClassicOrderFormSheet quote={quote} />
+      ) : (
+        <article className="mx-auto max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10 print:rounded-none print:border-0 print:p-0 print:shadow-none">
+          {/* Letterhead */}
+          <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-900 pb-5">
+            <div>
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-700 text-lg font-black text-white">
+                  駿
+                </div>
+                <div className="space-y-0.5">
+                  <h1 className="text-xl font-black tracking-wide text-slate-900">
+                    {documentTitle}
+                  </h1>
+                  <p className="text-xs text-slate-600">
+                    TEL：{COMPANY_INFO.phones.join("、")}｜FAX：{COMPANY_INFO.fax}
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    地址：{COMPANY_INFO.address}｜LINE 官方帳號：{COMPANY_INFO.lineOfficialId}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="space-y-1 text-right text-xs">
-            <div>
-              <span className="text-slate-500">單號：</span>
-              <span className="font-mono text-sm font-bold text-slate-900">
-                {quote.quoteNumber}
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-500">狀態：</span>
-              <span className="font-bold text-slate-900">{statusMeta.label}</span>
-            </div>
-            <div>
-              <span className="text-slate-500">日期：</span>
-              <span>{formatDateTime(quote.submittedAt ?? quote.createdAt)}</span>
-            </div>
-            {quote.validUntil && (
+            <div className="space-y-1 text-right text-xs">
               <div>
-                <span className="text-slate-500">報價有效期限：</span>
-                <span className="font-bold text-red-700">{quote.validUntil}</span>
-              </div>
-            )}
-          </div>
-        </header>
-
-        {/* Customer Info aligned with physical 駿英企業社訂購單 */}
-        <section className="grid grid-cols-1 gap-x-8 gap-y-1.5 border-b border-slate-200 py-5 text-xs sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <div>
-              <span className="inline-block w-24 text-slate-500">訂貨單位</span>
-              <span className="font-semibold text-slate-900">{quote.companyName || "—"}</span>
-              <span className="ml-2 text-[11px] text-slate-500">
-                （{CUSTOMER_TYPE_LABELS[quote.customerType]}）
-              </span>
-            </div>
-            <div>
-              <span className="inline-block w-24 text-slate-500">抬頭</span>
-              <span className="text-slate-900">
-                {quote.invoiceTitle || quote.companyName || "—"}
-              </span>
-            </div>
-            <div>
-              <span className="inline-block w-24 text-slate-500">統編</span>
-              <span className="font-mono text-slate-900">{quote.taxId || "—"}</span>
-            </div>
-            <div>
-              <span className="inline-block w-24 text-slate-500">收貨人</span>
-              <span className="font-semibold text-slate-900">{quote.contactName}</span>
-            </div>
-            <div>
-              <span className="inline-block w-24 text-slate-500">住址</span>
-              <span className="text-slate-900">{quote.shippingAddress || "—"}</span>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <div>
-              <span className="inline-block w-24 text-slate-500">手機號碼</span>
-              <span className="text-slate-900">{quote.phone || "—"}</span>
-            </div>
-            <div>
-              <span className="inline-block w-24 text-slate-500">市內電話</span>
-              <span className="text-slate-900">{quote.landlinePhone || "—"}</span>
-            </div>
-            <div>
-              <span className="inline-block w-24 text-slate-500">傳真</span>
-              <span className="text-slate-900">{quote.fax || "—"}</span>
-            </div>
-            <div>
-              <span className="inline-block w-24 text-slate-500">E-mail</span>
-              <span className="text-slate-900">{quote.email || "—"}</span>
-            </div>
-            <div>
-              <span className="inline-block w-24 text-slate-500">LINE 顯示名稱</span>
-              <span className="text-slate-900">{quote.lineId || "—"}</span>
-            </div>
-            <div>
-              <span className="inline-block w-24 text-slate-500">付款方式</span>
-              <span className="text-slate-900">
-                {quote.paymentMethod
-                  ? PAYMENT_METHOD_LABELS[quote.paymentMethod]
-                  : "由業主報價後再確認"}
-              </span>
-            </div>
-          </div>
-        </section>
-
-        {/* Line Items Table aligned with 8 columns of 駿英企業社訂購單 */}
-        <section className="overflow-x-auto py-5">
-          <table className="w-full border-collapse text-xs">
-            <thead>
-              <tr className="border-y-2 border-slate-400 bg-slate-50 text-left text-slate-700 print:bg-slate-100">
-                <th className="w-12 px-2 py-2 text-center">項次</th>
-                <th className="w-24 px-2 py-2">編號</th>
-                <th className="px-2 py-2">品名</th>
-                <th className="w-28 px-2 py-2">規格</th>
-                <th className="w-16 px-2 py-2 text-right">數量</th>
-                <th className="w-20 px-2 py-2 text-right">單價</th>
-                <th className="w-24 px-2 py-2 text-right">金額</th>
-                <th className="w-36 px-2 py-2">備註</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {quote.items.map((item, index) => {
-                const remarkParts: string[] = [];
-                if (item.addonFee > 0) {
-                  remarkParts.push(`加價 NT$ ${item.addonFee.toLocaleString()}`);
-                }
-                if (!item.isDiscountEligibleSnapshot) {
-                  remarkParts.push("不計滿額折扣");
-                }
-                if (item.customRequest) {
-                  remarkParts.push(item.customRequest);
-                }
-
-                return (
-                  <tr key={item.id}>
-                    <td className="px-2 py-2.5 text-center align-top text-slate-500">
-                      {index + 1}
-                    </td>
-                    <td className="px-2 py-2.5 align-top font-mono whitespace-nowrap text-slate-800">
-                      {item.skuCodeSnapshot}
-                    </td>
-                    <td className="px-2 py-2.5 align-top font-semibold text-slate-900">
-                      {item.productNameSnapshot}
-                    </td>
-                    <td className="px-2 py-2.5 align-top text-slate-700">
-                      {item.variantNameSnapshot || "標準款"}
-                    </td>
-                    <td className="px-2 py-2.5 text-right align-top whitespace-nowrap">
-                      {item.quantity} {item.unitSnapshot}
-                    </td>
-                    <td className="px-2 py-2.5 text-right align-top whitespace-nowrap">
-                      {item.unitPrice === null ? (
-                        <span className="font-semibold text-amber-700">待補價</span>
-                      ) : (
-                        `NT$ ${item.unitPrice.toLocaleString()}`
-                      )}
-                    </td>
-                    <td className="px-2 py-2.5 text-right align-top font-semibold whitespace-nowrap text-slate-900">
-                      {item.lineTotal === null ? (
-                        <span className="text-amber-700">待補價</span>
-                      ) : (
-                        `NT$ ${item.lineTotal.toLocaleString()}`
-                      )}
-                    </td>
-                    <td className="px-2 py-2.5 align-top whitespace-pre-line text-slate-600">
-                      {remarkParts.length > 0 ? remarkParts.join("；") : "—"}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </section>
-
-        {/* Totals Summary */}
-        <section className="print-avoid-break flex flex-col justify-between gap-6 border-t-2 border-slate-300 pt-4 sm:flex-row">
-          <div className="flex-1 space-y-2 text-xs text-slate-600">
-            {quote.buyerNotes && (
-              <div>
-                <div className="mb-0.5 font-bold text-slate-800">客戶備註</div>
-                <p className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 whitespace-pre-line">
-                  {quote.buyerNotes}
-                </p>
-              </div>
-            )}
-            <div className="space-y-0.5 text-[11px] text-slate-500">
-              <p>※ 本報價單經雙方確認後方安排備貨、訂製與出貨。</p>
-              <p>※ 超材大件商品（長+寬+高 &gt; 150cm）運費依實際配送地區計價。</p>
-              {quote.acceptedAt && (
-                <p className="font-semibold text-emerald-700">
-                  ※ 客戶確認時間：{formatDateTime(quote.acceptedAt)}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="w-full space-y-1.5 text-xs sm:w-72">
-            <div className="flex justify-between">
-              <span className="text-slate-500">適用滿額折扣小計</span>
-              <span className="font-semibold">NT$ {quote.subtotalEligible.toLocaleString()}</span>
-            </div>
-            {quote.subtotalIneligible > 0 && (
-              <div className="flex justify-between">
-                <span className="text-slate-500">不適用折扣小計</span>
-                <span className="font-semibold">
-                  NT$ {quote.subtotalIneligible.toLocaleString()}
+                <span className="text-slate-500">單號：</span>
+                <span className="font-mono text-sm font-bold text-slate-900">
+                  {quote.quoteNumber}
                 </span>
               </div>
-            )}
-            <div className="flex justify-between">
-              <span className="text-slate-500">滿額折扣（{discountLabel}）</span>
-              <span className="font-semibold text-emerald-700">
-                − NT$ {quote.discountAmount.toLocaleString()}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">運費</span>
-              <span className="font-semibold">NT$ {quote.shippingFee.toLocaleString()}</span>
-            </div>
-            {quote.extraFee > 0 && (
-              <div className="flex justify-between">
-                <span className="text-slate-500">額外／客製費用</span>
-                <span className="font-semibold">NT$ {quote.extraFee.toLocaleString()}</span>
+              <div>
+                <span className="text-slate-500">狀態：</span>
+                <span className="font-bold text-slate-900">{statusMeta.label}</span>
               </div>
-            )}
-            <div className="flex items-baseline justify-between border-t border-slate-300 pt-2 text-sm">
-              <span className="font-bold text-slate-900">合計</span>
-              <span className="text-xl font-black text-red-700">
-                NT$ {quote.totalAmount.toLocaleString()}
-              </span>
+              <div>
+                <span className="text-slate-500">日期：</span>
+                <span>{formatDateTime(quote.submittedAt ?? quote.createdAt)}</span>
+              </div>
+              {quote.validUntil && (
+                <div>
+                  <span className="text-slate-500">報價有效期限：</span>
+                  <span className="font-bold text-red-700">{quote.validUntil}</span>
+                </div>
+              )}
             </div>
-          </div>
-        </section>
+          </header>
 
-        {/* Print-only Signature Area */}
-        <footer className="mt-12 hidden grid-cols-2 gap-12 border-t border-slate-300 pt-6 text-xs text-slate-600 print:grid">
-          <div>
-            <div className="mb-10">駿英企業社 經辦／公司章：</div>
-            <div className="border-b border-slate-400" />
-          </div>
-          <div>
-            <div className="mb-10">客戶確認簽章／日期：</div>
-            <div className="border-b border-slate-400" />
-          </div>
-        </footer>
-      </article>
+          {/* Customer Info aligned with physical 駿英企業社訂購單 */}
+          <section className="grid grid-cols-1 gap-x-8 gap-y-1.5 border-b border-slate-200 py-5 text-xs sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <div>
+                <span className="inline-block w-24 text-slate-500">訂貨單位</span>
+                <span className="font-semibold text-slate-900">{quote.companyName || "—"}</span>
+                <span className="ml-2 text-[11px] text-slate-500">
+                  （{CUSTOMER_TYPE_LABELS[quote.customerType]}）
+                </span>
+              </div>
+              <div>
+                <span className="inline-block w-24 text-slate-500">抬頭</span>
+                <span className="text-slate-900">
+                  {quote.invoiceTitle || quote.companyName || "—"}
+                </span>
+              </div>
+              <div>
+                <span className="inline-block w-24 text-slate-500">統編</span>
+                <span className="font-mono text-slate-900">{quote.taxId || "—"}</span>
+              </div>
+              <div>
+                <span className="inline-block w-24 text-slate-500">收貨人</span>
+                <span className="font-semibold text-slate-900">{quote.contactName}</span>
+              </div>
+              <div>
+                <span className="inline-block w-24 text-slate-500">住址</span>
+                <span className="text-slate-900">{quote.shippingAddress || "—"}</span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div>
+                <span className="inline-block w-24 text-slate-500">手機號碼</span>
+                <span className="text-slate-900">{quote.phone || "—"}</span>
+              </div>
+              <div>
+                <span className="inline-block w-24 text-slate-500">市內電話</span>
+                <span className="text-slate-900">{quote.landlinePhone || "—"}</span>
+              </div>
+              <div>
+                <span className="inline-block w-24 text-slate-500">傳真</span>
+                <span className="text-slate-900">{quote.fax || "—"}</span>
+              </div>
+              <div>
+                <span className="inline-block w-24 text-slate-500">E-mail</span>
+                <span className="text-slate-900">{quote.email || "—"}</span>
+              </div>
+              <div>
+                <span className="inline-block w-24 text-slate-500">LINE 顯示名稱</span>
+                <span className="text-slate-900">{quote.lineId || "—"}</span>
+              </div>
+              <div>
+                <span className="inline-block w-24 text-slate-500">付款方式</span>
+                <span className="text-slate-900">
+                  {quote.paymentMethod
+                    ? PAYMENT_METHOD_LABELS[quote.paymentMethod]
+                    : "由業主報價後再確認"}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* Line Items Table aligned with 8 columns of 駿英企業社訂購單 */}
+          <section className="overflow-x-auto py-5">
+            <table className="w-full border-collapse text-xs">
+              <thead>
+                <tr className="border-y-2 border-slate-400 bg-slate-50 text-left text-slate-700 print:bg-slate-100">
+                  <th className="w-12 px-2 py-2 text-center">項次</th>
+                  <th className="w-24 px-2 py-2">編號</th>
+                  <th className="px-2 py-2">品名</th>
+                  <th className="w-28 px-2 py-2">規格</th>
+                  <th className="w-16 px-2 py-2 text-right">數量</th>
+                  <th className="w-20 px-2 py-2 text-right">單價</th>
+                  <th className="w-24 px-2 py-2 text-right">金額</th>
+                  <th className="w-36 px-2 py-2">備註</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {quote.items.map((item, index) => {
+                  const remarkParts: string[] = [];
+                  if (item.addonFee > 0) {
+                    remarkParts.push(`加價 NT$ ${item.addonFee.toLocaleString()}`);
+                  }
+                  if (!item.isDiscountEligibleSnapshot) {
+                    remarkParts.push("不計滿額折扣");
+                  }
+                  if (item.customRequest) {
+                    remarkParts.push(item.customRequest);
+                  }
+
+                  return (
+                    <tr key={item.id}>
+                      <td className="px-2 py-2.5 text-center align-top text-slate-500">
+                        {index + 1}
+                      </td>
+                      <td className="px-2 py-2.5 align-top font-mono whitespace-nowrap text-slate-800">
+                        {item.skuCodeSnapshot}
+                      </td>
+                      <td className="px-2 py-2.5 align-top font-semibold text-slate-900">
+                        {item.productNameSnapshot}
+                      </td>
+                      <td className="px-2 py-2.5 align-top text-slate-700">
+                        {item.variantNameSnapshot || "標準款"}
+                      </td>
+                      <td className="px-2 py-2.5 text-right align-top whitespace-nowrap">
+                        {item.quantity} {item.unitSnapshot}
+                      </td>
+                      <td className="px-2 py-2.5 text-right align-top whitespace-nowrap">
+                        {item.unitPrice === null ? (
+                          <span className="font-semibold text-amber-700">待補價</span>
+                        ) : (
+                          `NT$ ${item.unitPrice.toLocaleString()}`
+                        )}
+                      </td>
+                      <td className="px-2 py-2.5 text-right align-top font-semibold whitespace-nowrap text-slate-900">
+                        {item.lineTotal === null ? (
+                          <span className="text-amber-700">待補價</span>
+                        ) : (
+                          `NT$ ${item.lineTotal.toLocaleString()}`
+                        )}
+                      </td>
+                      <td className="px-2 py-2.5 align-top whitespace-pre-line text-slate-600">
+                        {remarkParts.length > 0 ? remarkParts.join("；") : "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+
+          {/* Totals Summary */}
+          <section className="print-avoid-break flex flex-col justify-between gap-6 border-t-2 border-slate-300 pt-4 sm:flex-row">
+            <div className="flex-1 space-y-2 text-xs text-slate-600">
+              {quote.buyerNotes && (
+                <div>
+                  <div className="mb-0.5 font-bold text-slate-800">客戶備註</div>
+                  <p className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 whitespace-pre-line">
+                    {quote.buyerNotes}
+                  </p>
+                </div>
+              )}
+              <div className="space-y-0.5 text-[11px] text-slate-500">
+                <p>※ 本報價單經雙方確認後方安排備貨、訂製與出貨。</p>
+                <p>※ 超材大件商品（長+寬+高 &gt; 150cm）運費依實際配送地區計價。</p>
+                {quote.acceptedAt && (
+                  <p className="font-semibold text-emerald-700">
+                    ※ 客戶確認時間：{formatDateTime(quote.acceptedAt)}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="w-full space-y-1.5 text-xs sm:w-72">
+              <div className="flex justify-between">
+                <span className="text-slate-500">適用滿額折扣小計</span>
+                <span className="font-semibold">NT$ {quote.subtotalEligible.toLocaleString()}</span>
+              </div>
+              {quote.subtotalIneligible > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">不適用折扣小計</span>
+                  <span className="font-semibold">
+                    NT$ {quote.subtotalIneligible.toLocaleString()}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between">
+                <span className="text-slate-500">滿額折扣（{discountLabel}）</span>
+                <span className="font-semibold text-emerald-700">
+                  − NT$ {quote.discountAmount.toLocaleString()}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">運費</span>
+                <span className="font-semibold">NT$ {quote.shippingFee.toLocaleString()}</span>
+              </div>
+              {quote.extraFee > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">額外／客製費用</span>
+                  <span className="font-semibold">NT$ {quote.extraFee.toLocaleString()}</span>
+                </div>
+              )}
+              <div className="flex items-baseline justify-between border-t border-slate-300 pt-2 text-sm">
+                <span className="font-bold text-slate-900">合計</span>
+                <span className="text-xl font-black text-red-700">
+                  NT$ {quote.totalAmount.toLocaleString()}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* Print-only Signature Area */}
+          <footer className="mt-12 hidden grid-cols-2 gap-12 border-t border-slate-300 pt-6 text-xs text-slate-600 print:grid">
+            <div>
+              <div className="mb-10">駿英企業社 經辦／公司章：</div>
+              <div className="border-b border-slate-400" />
+            </div>
+            <div>
+              <div className="mb-10">客戶確認簽章／日期：</div>
+              <div className="border-b border-slate-400" />
+            </div>
+          </footer>
+        </article>
+      )}
 
       {/* Screen-only LINE Official Account Card */}
       <div className="no-print mx-auto mt-5 max-w-4xl">

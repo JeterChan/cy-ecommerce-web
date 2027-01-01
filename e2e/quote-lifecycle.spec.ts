@@ -91,6 +91,12 @@ test.describe.serial("B2B Quote Lifecycle E2E Smoke Tests", () => {
     await row.getByRole("link", { name: "編輯／報價" }).click();
     await expect(page).toHaveURL(/\/admin\/quotes\/[0-9a-f-]+/);
 
+    // Verify direct link to classic order form format
+    const classicLink = page.getByRole("link", { name: "傳統訂購單格式 ↗" });
+    await expect(classicLink).toBeVisible();
+    const classicHref = (await classicLink.getAttribute("href")) ?? "";
+    expect(classicHref).toMatch(/\/quotes\/[A-Za-z0-9_-]+\?format=classic$/);
+
     // Fill unitPrice for the unpriced item and shippingFee
     await page.getByPlaceholder("待補價").first().fill("1500");
 
@@ -151,13 +157,36 @@ test.describe.serial("B2B Quote Lifecycle E2E Smoke Tests", () => {
     await expect(page.locator("article")).toBeVisible();
     await page.emulateMedia({ media: "screen" });
 
-    // Customer confirms the quote -> title switches to 駿英企業社 訂購單
+    // Customer switches to classic order form format and verifies 1:1 grid & print media
+    const classicToggleBtn = page.getByRole("button", { name: "傳統訂購單格式" });
+    const modernToggleBtn = page.getByRole("button", { name: "線上報價單" });
+    await classicToggleBtn.click();
+
+    await expect(page.locator("article")).toContainText("駿 英 企 業 社 訂 購 單");
+    await expect(page.locator("article")).toContainText("訂貨單位");
+    await expect(page.locator("article")).toContainText("訂單內容");
+    await expect(page.locator("article")).toContainText(createdQuoteNumber);
+    await expect(page.locator("article")).toContainText("E2E 測試企業社");
+    await expect(page.locator("article")).toContainText("NT$ 1,500");
+    await expect(page.locator("article")).toContainText("運費 NT$ 250");
+    await expect(page.locator('[data-testid="classic-order-item-row"]')).toHaveCount(20);
+    await expect(page.locator("article tbody tr").last()).toContainText("合計");
+
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".no-print").first()).toBeHidden();
+    await expect(page.locator("article")).toBeVisible();
+    await page.emulateMedia({ media: "screen" });
+
+    // Customer confirms the quote directly from classic mode toolbar
     await expect(confirmBtn).toBeVisible();
     await confirmBtn.click();
 
     await expect(page.getByText(/確認此報價單，駿英企業社將盡速為您安排/)).toBeVisible();
-    await expect(page.locator("article")).toContainText("駿英企業社 訂購單");
     await expect(confirmBtn).toBeHidden();
+
+    // Switch back to modern quote view -> title switches to 駿英企業社 訂購單
+    await modernToggleBtn.click();
+    await expect(page.locator("article")).toContainText("駿英企業社 訂購單");
 
     await guestContext.close();
   });

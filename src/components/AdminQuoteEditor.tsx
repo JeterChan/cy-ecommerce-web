@@ -176,6 +176,13 @@ export function AdminQuoteEditor({ initialQuote }: { initialQuote: AdminQuoteDet
           >
             開啟客戶預覽頁 ↗
           </Link>
+          <Link
+            href={`/quotes/${quote.shareToken}?format=classic`}
+            target="_blank"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            傳統訂購單格式 ↗
+          </Link>
         </div>
       </div>
 
