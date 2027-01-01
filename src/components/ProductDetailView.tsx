@@ -330,7 +330,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
               {activeVariant.editions.length > 0 && (
                 <div className="mt-5 border-t border-slate-200 pt-4">
                   <h2 className="mb-2 text-xs font-bold tracking-wider text-slate-500 uppercase">
-                    EDM 刊登期別紀錄
+                    EDM 目錄出處
                   </h2>
                   <div className="flex flex-wrap gap-2">
                     {activeVariant.editions.map((ed, idx) => (
@@ -358,7 +358,7 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
                       type="button"
                       onClick={() => setQty((q) => Math.max(activeVariant.minOrderQty, q - 1))}
                       disabled={qty <= activeVariant.minOrderQty}
-                      className="h-9 w-8 rounded-lg border border-slate-300 text-sm font-bold hover:bg-slate-50 disabled:opacity-40"
+                      className="min-h-9 w-8 rounded-lg border border-slate-300 py-1 text-sm font-bold hover:bg-slate-50 disabled:opacity-40"
                       aria-label="減少數量"
                     >
                       −
@@ -375,13 +375,13 @@ export function ProductDetailView({ product }: { product: ProductDetail }) {
                           ),
                         )
                       }
-                      className="h-9 w-16 rounded-lg border border-slate-300 text-center text-sm"
+                      className="min-h-9 w-16 rounded-lg border border-slate-300 py-1 text-center text-sm"
                       aria-label="加入詢價數量"
                     />
                     <button
                       type="button"
                       onClick={() => setQty((q) => q + 1)}
-                      className="h-9 w-8 rounded-lg border border-slate-300 text-sm font-bold hover:bg-slate-50"
+                      className="min-h-9 w-8 rounded-lg border border-slate-300 py-1 text-sm font-bold hover:bg-slate-50"
                       aria-label="增加數量"
                     >
                       +

@@ -105,9 +105,9 @@ function ProductRowEditor({ row }: { row: AdminProductRow }) {
         >
           {row.productName}
         </Link>
-        {row.variantName && <div className="text-[11px] text-slate-500">{row.variantName}</div>}
+        {row.variantName && <div className="text-xs text-slate-500">{row.variantName}</div>}
         {row.editions.length > 0 && (
-          <div className="mt-0.5 text-[10px] text-slate-400">{row.editions.join(" / ")}</div>
+          <div className="mt-0.5 text-xs text-slate-400">{row.editions.join(" / ")}</div>
         )}
       </td>
 
@@ -118,8 +118,8 @@ function ProductRowEditor({ row }: { row: AdminProductRow }) {
           onClick={handleToggleActive}
           className={
             state.isActive
-              ? "rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-200"
-              : "rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-300"
+              ? "rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-200"
+              : "rounded-full bg-slate-200 px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-300"
           }
         >
           {state.isActive ? "上架中" : "已下架"}
@@ -193,10 +193,10 @@ function ProductRowEditor({ row }: { row: AdminProductRow }) {
           {state.saving ? "…" : "儲存"}
         </button>
         {state.message && (
-          <div className="mt-1 text-[11px] font-semibold text-emerald-700">✓ {state.message}</div>
+          <div className="mt-1 text-xs font-semibold text-emerald-700">✓ {state.message}</div>
         )}
         {state.error && (
-          <div className="mt-1 text-[11px] font-semibold text-rose-700">{state.error}</div>
+          <div className="mt-1 text-xs font-semibold text-rose-700">{state.error}</div>
         )}
       </td>
     </tr>

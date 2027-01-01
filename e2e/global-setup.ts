@@ -82,23 +82,23 @@ async function seedE2eFixtures(pool: pg.Pool): Promise<void> {
   const { rows: editionRows } = await pool.query<{ id: string; code: string }>(
     `INSERT INTO catalog_editions (code, title, published_at, is_active)
      VALUES
-       ('2026_spring', '2026 春節 EDM', '2026-01-01', true),
-       ('2025_xmas', '2025 聖誕節 EDM', '2025-11-01', true)
+       ('2027_01', '春節 EDM', '2027-01-01', true),
+       ('2026_09', '辦公展示、獎盃與清潔擴音 EDM', '2026-09-01', true)
      RETURNING id, code`,
   );
-  const edSpringId = editionRows.find((r) => r.code === "2026_spring")!.id;
-  const edXmasId = editionRows.find((r) => r.code === "2025_xmas")!.id;
+  const edSpringId = editionRows.find((r) => r.code === "2027_01")!.id;
+  const edGeneralId = editionRows.find((r) => r.code === "2026_09")!.id;
 
   // 3. Categories (parent -> child tree)
   const { rows: rootCats } = await pool.query<{ id: string; slug: string }>(
     `INSERT INTO categories (name, slug, is_active)
      VALUES
        ('春節裝飾', 'spring-decor', true),
-       ('聖誕燈飾', 'xmas-lights', true)
+       ('辦公展示', 'office-display', true)
      RETURNING id, slug`,
   );
   const catSpringId = rootCats.find((r) => r.slug === "spring-decor")!.id;
-  const catXmasId = rootCats.find((r) => r.slug === "xmas-lights")!.id;
+  const catOfficeId = rootCats.find((r) => r.slug === "office-display")!.id;
 
   const { rows: childCats } = await pool.query<{ id: string }>(
     `INSERT INTO categories (parent_id, name, slug, is_active)
@@ -182,33 +182,33 @@ async function seedE2eFixtures(pool: pg.Pool): Promise<void> {
     [edSpringId, unpVarRows[0].id, unp.sku],
   );
 
-  // 7. Xmas Edition product
-  const xmas = E2E_FIXTURES.xmasProduct;
-  const { rows: xmasProdRows } = await pool.query<{ id: string }>(
+  // 7. General Catalog Edition product
+  const gen = E2E_FIXTURES.generalCatalogProduct;
+  const { rows: genProdRows } = await pool.query<{ id: string }>(
     `INSERT INTO products (slug, name, default_category_id, is_active)
      VALUES ($1, $2, $3, true) RETURNING id`,
-    [xmas.slug, xmas.name, catXmasId],
+    [gen.slug, gen.name, catOfficeId],
   );
-  const xmasProdId = xmasProdRows[0].id;
-  const { rows: xmasVarRows } = await pool.query<{ id: string }>(
+  const genProdId = genProdRows[0].id;
+  const { rows: genVarRows } = await pool.query<{ id: string }>(
     `INSERT INTO product_variants
        (product_id, sku_code, variant_name, sale_price, unit, min_order_qty, status, specs_text)
-     VALUES ($1, $2, '暖光 10 米', $3, '串', 1, 'active', 'LED 暖白光')
+     VALUES ($1, $2, 'A4 壓克力展示架', $3, '組', 1, 'active', '辦公展示立牌')
      RETURNING id`,
-    [xmasProdId, xmas.sku, xmas.price],
+    [genProdId, gen.sku, gen.price],
   );
   await pool.query(
     `INSERT INTO product_categories (product_id, category_id, is_primary) VALUES ($1, $2, true)`,
-    [xmasProdId, catXmasId],
+    [genProdId, catOfficeId],
   );
   await pool.query(`INSERT INTO product_tags (product_id, tag_id) VALUES ($1, $2)`, [
-    xmasProdId,
+    genProdId,
     tagTaiwanId,
   ]);
   await pool.query(
     `INSERT INTO catalog_items (edition_id, variant_id, edition_product_code, source_file, page_number)
      VALUES ($1, $2, $3, '01.jpg', 1)`,
-    [edXmasId, xmasVarRows[0].id, xmas.sku],
+    [edGeneralId, genVarRows[0].id, gen.sku],
   );
 
   // 8. Admin-managed product (for toggling active & price update E2E test)

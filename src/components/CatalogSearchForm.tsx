@@ -33,7 +33,10 @@ export function CatalogSearchForm({ initialQuery }: { initialQuery: string }) {
           placeholder="輸入貨號（如 A-04、KM-0846、J-TFS）或商品名稱搜尋..."
           className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm focus:ring-2 focus:ring-red-600 focus:outline-none"
         />
-        <span aria-hidden="true" className="absolute top-2.5 left-3 text-sm text-slate-400">
+        <span
+          aria-hidden="true"
+          className="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-slate-400"
+        >
           🔍
         </span>
       </div>

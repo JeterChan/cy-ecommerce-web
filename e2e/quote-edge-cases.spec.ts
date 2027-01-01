@@ -40,7 +40,7 @@ test.describe("Quote Edge Cases & Mobile Viewport", () => {
     });
     const page = await mobileContext.newPage();
 
-    await page.goto(`/?q=${encodeURIComponent(E2E_FIXTURES.xmasProduct.sku)}`);
+    await page.goto(`/?q=${encodeURIComponent(E2E_FIXTURES.generalCatalogProduct.sku)}`);
     const firstCard = page.locator("article").first();
     await expect(firstCard).toBeVisible();
     await firstCard.getByRole("button", { name: /\+ 加入詢價/ }).click();
@@ -52,7 +52,7 @@ test.describe("Quote Edge Cases & Mobile Viewport", () => {
 
     const drawer = page.getByRole("dialog", { name: "詢價車" });
     await expect(drawer).toBeVisible();
-    await expect(drawer).toContainText(E2E_FIXTURES.xmasProduct.sku);
+    await expect(drawer).toContainText(E2E_FIXTURES.generalCatalogProduct.sku);
     await expect(drawer.getByRole("button", { name: /填寫聯絡資料並送出詢價/ })).toBeVisible();
 
     await mobileContext.close();

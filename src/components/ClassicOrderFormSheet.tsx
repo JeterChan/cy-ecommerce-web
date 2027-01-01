@@ -7,7 +7,7 @@ export function ClassicOrderFormSheet({ quote }: { quote: PublicQuoteDetail }) {
   return (
     <article className="mx-auto max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 text-black shadow-sm sm:p-10 print:rounded-none print:border-0 print:p-0 print:shadow-none">
       {/* Top-right quote number */}
-      <div className="mb-1 text-right font-mono text-[11px] text-slate-600 print:text-black">
+      <div className="mb-1 text-right font-mono text-xs text-slate-600 print:text-[11px] print:text-black">
         單號：{model.quoteNumber}
       </div>
 
@@ -155,7 +155,9 @@ export function ClassicOrderFormSheet({ quote }: { quote: PublicQuoteDetail }) {
                 <td className="border border-black px-1.5 py-1 text-right whitespace-nowrap">
                   {row.amountText}
                 </td>
-                <td className="border border-black px-1.5 py-1 text-[11px]">{row.remarkText}</td>
+                <td className="border border-black px-1.5 py-1 text-xs print:text-[11px]">
+                  {row.remarkText}
+                </td>
               </tr>
             ))}
             <tr className="print-avoid-break">
@@ -167,14 +169,14 @@ export function ClassicOrderFormSheet({ quote }: { quote: PublicQuoteDetail }) {
               </td>
               <td
                 colSpan={4}
-                className="border border-black px-2.5 py-2 text-left text-[11px] leading-relaxed"
+                className="border border-black px-2.5 py-2 text-left text-xs leading-relaxed print:text-[11px]"
               >
                 {model.footer.summaryRemarkText}
               </td>
               <td className="border border-black px-2 py-2.5 text-right font-bold whitespace-nowrap">
                 {model.footer.totalAmountText}
               </td>
-              <td className="border border-black px-2 py-2 text-[11px]"></td>
+              <td className="border border-black px-2 py-2 text-xs print:text-[11px]"></td>
             </tr>
           </tbody>
         </table>

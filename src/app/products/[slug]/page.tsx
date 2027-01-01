@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { getProductDetailBySlug } from "@/lib/product-detail";
 import { ProductDetailView } from "@/components/ProductDetailView";
 import { QuoteCartButton } from "@/components/QuoteCartButton";
+import { COMPANY_INFO } from "@/lib/company";
 
 export const dynamic = "force-dynamic";
 
@@ -25,12 +26,14 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white shadow-xs">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
           <Link href="/" className="flex shrink-0 items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-700 font-black text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-red-700 text-lg font-black text-white">
               駿
             </div>
             <div>
-              <div className="leading-tight font-bold text-slate-900">駿英企業社 B2B 商品目錄</div>
-              <div className="text-[11px] text-slate-500">LINE @066bmnnh｜訂購滿萬 96 折起</div>
+              <div className="text-lg leading-tight font-bold text-slate-900">
+                {COMPANY_INFO.catalogTitle}
+              </div>
+              <div className="text-xs text-slate-500">LINE @066bmnnh｜訂購滿萬 96 折起</div>
             </div>
           </Link>
 

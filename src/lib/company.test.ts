@@ -25,6 +25,7 @@ describe("COMPANY_INFO config", () => {
 
     const { COMPANY_INFO } = await import("@/lib/company");
     expect(COMPANY_INFO.name).toBe("駿英企業社");
+    expect(COMPANY_INFO.catalogTitle).toBe("駿英企業社商品目錄");
     expect(COMPANY_INFO.lineOfficialId).toBe("@066bmnnh");
     expect(COMPANY_INFO.lineOfficialUrl).toBe("https://line.me/R/ti/p/%40066bmnnh");
   });

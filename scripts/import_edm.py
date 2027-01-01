@@ -26,7 +26,7 @@ NAMESPACE = uuid.UUID("a3f9c4b2-5e1d-4a8e-9b2c-7d1e6f0a8b3c")
 EDITIONS = [
     {
         "code": "2027_01",
-        "title": "駿英企業社 2027.01 春節 EDM",
+        "title": "春節 EDM",
         "published_at": "2027-01-01",
         "folder_name": "駿英-202701",
         "json_path": "/Users/jeterchan/Desktop/駿英EDM/駿英-202701/edm_202701_products.json",
@@ -35,33 +35,13 @@ EDITIONS = [
         "discount_policy": "訂購滿10000元打96折、滿20000元打92折、滿40000元打88折、滿80000元打84折、滿150000元打8折；未滿1500元運費100元；長+寬+高大於150cm、偏遠、離島及運送困難區域加收轉運費200元以上（電子產品、擴音機系列、垃圾子車及單價10000元不適用累計優惠）",
     },
     {
-        "code": "2026_spring",
-        "title": "駿英企業社 2026 春節 EDM",
-        "published_at": "2026-01-01",
-        "folder_name": "2026_春節",
-        "json_path": "/Users/jeterchan/Desktop/駿英EDM/2026_春節/edm_2026_products.json",
-        "festival_tag": "春節",
-        "default_cat": "春節與節慶裝飾",
-        "discount_policy": "訂購滿10000元打96折、滿20000元打92折、滿40000元打88折、滿80000元打84折、滿120000元打8折；未滿1500元運費100元（電子產品、擴音機系列、垃圾子車及單價10000元不適用累計優惠）",
-    },
-    {
-        "code": "2025_xmas",
-        "title": "駿英企業社 2025 聖誕節 EDM",
-        "published_at": "2025-10-01",
-        "folder_name": "2025_聖誕節",
-        "json_path": "/Users/jeterchan/Desktop/駿英EDM/2025_聖誕節/edm_2025_聖誕節_products.json",
-        "festival_tag": "聖誕節",
-        "default_cat": "聖誕節與燈飾佈置",
-        "discount_policy": "訂購滿額累進折扣；電子產品、擴音機系列、垃圾子車及單價10000元不適用累計優惠",
-    },
-    {
         "code": "2026_09",
-        "title": "駿英企業社 2026.09 綜合目錄 EDM",
+        "title": "辦公展示、獎盃與清潔擴音 EDM",
         "published_at": "2026-09-01",
         "folder_name": "駿英-202609",
         "json_path": "/Users/jeterchan/Desktop/駿英EDM/駿英-202609/edm_202609_products.json",
         "festival_tag": "常態綜合",
-        "default_cat": "辦公、獎盃與常態用品",
+        "default_cat": "辦公展示、獎盃與清潔擴音",
         "discount_policy": "訂購滿額累進折扣；電子產品、擴音機系列、垃圾子車及單價10000元不適用累計優惠",
     },
 ]
@@ -71,8 +51,6 @@ UNIT_RE = re.compile(r"/\s*(個|對|組|支|串|碼|盒|入|顆|份|套|本|包|
 
 A19_LANTERN_KEYS = {
     ("2027_01", "A-19"),
-    ("2026_spring", "A-19"),
-    ("2025_xmas", "BB-09"),
     ("2026_09", "I-01"),
 }
 
@@ -448,21 +426,16 @@ def main():
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out_sql = os.path.join(repo_root, "db", "02_seed_edm.sql")
 
-    lines = []
-    lines.append("-- 自動產生之 EDM 匯入 SQL（請透過 scripts/import_edm.py 重新生成）")
-    lines.append("BEGIN;")
-    lines.append("")
-    lines.append("DELETE FROM products WHERE slug IN ('i-01-彩繪燈', 'bb-09-彩繪燈');")
-    lines.append("DELETE FROM product_variants WHERE sku_code IN ('A-19', 'I-01', 'BB-09');")
-    lines.append(
-        "DELETE FROM product_media WHERE product_id IN (SELECT id FROM products WHERE slug = 'a-19-彩繪燈') AND variant_id IS NULL;"
-    )
-    lines.append("")
+    insert_lines = []
+    kept_edition_codes = [ed["code"] for ed in EDITIONS]
+    kept_tag_slugs = []
+    kept_cat_ids = []
+    kept_product_ids = []
+    kept_variant_ids = []
 
     # 1. Tags
     tag_defs = [
         ("春節", "spring-festival", "festival"),
-        ("聖誕節", "christmas", "festival"),
         ("常態綜合", "general-catalog", "festival"),
         ("售完為止", "while-supplies-last", "fulfillment"),
         ("隨機出貨", "random-style", "fulfillment"),
@@ -475,10 +448,12 @@ def main():
     for name, slug, grp in tag_defs:
         tid = uid(f"tag:{slug}")
         tag_ids[name] = tid
-        lines.append(
-            f"INSERT INTO tags (id, name, slug, tag_group) VALUES ({sql_str(tid)}, {sql_str(name)}, {sql_str(slug)}, {sql_str(grp)}) ON CONFLICT (slug) DO NOTHING;"
+        kept_tag_slugs.append(slug)
+        insert_lines.append(
+            f"INSERT INTO tags (id, name, slug, tag_group) VALUES ({sql_str(tid)}, {sql_str(name)}, {sql_str(slug)}, {sql_str(grp)}) "
+            f"ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, tag_group = EXCLUDED.tag_group;"
         )
-    lines.append("")
+    insert_lines.append("")
 
     # Track categories, products, variants
     cat_ids = {}  # (parent_key, name) -> id
@@ -497,10 +472,12 @@ def main():
             n += 1
         used_cat_slugs.add(slug)
         eligible = not bool(INELIGIBLE_RE.search(name))
-        lines.append(
+        kept_cat_ids.append(cid)
+        insert_lines.append(
             f"INSERT INTO categories (id, parent_id, name, slug, is_discount_eligible_default) "
             f"VALUES ({sql_str(cid)}, {sql_str(parent_id)}, {sql_str(name)}, {sql_str(slug)}, {sql_bool(eligible)}) "
-            f"ON CONFLICT (id) DO NOTHING;"
+            f"ON CONFLICT (id) DO UPDATE SET parent_id = EXCLUDED.parent_id, name = EXCLUDED.name, slug = EXCLUDED.slug, "
+            f"is_discount_eligible_default = EXCLUDED.is_discount_eligible_default;"
         )
         cat_ids[key] = cid
         return cid
@@ -517,10 +494,12 @@ def main():
 
     for ed in EDITIONS:
         ed_id = uid(f"edition:{ed['code']}")
-        lines.append(
-            f"INSERT INTO catalog_editions (id, code, title, published_at, source_folder, discount_policy_note) "
+        insert_lines.append(
+            f"INSERT INTO catalog_editions (id, code, title, published_at, source_folder, discount_policy_note, is_active) "
             f"VALUES ({sql_str(ed_id)}, {sql_str(ed['code'])}, {sql_str(ed['title'])}, {sql_str(ed['published_at'])}, "
-            f"{sql_str(ed['folder_name'])}, {sql_str(ed['discount_policy'])}) ON CONFLICT (code) DO NOTHING;"
+            f"{sql_str(ed['folder_name'])}, {sql_str(ed['discount_policy'])}, TRUE) "
+            f"ON CONFLICT (code) DO UPDATE SET title = EXCLUDED.title, published_at = EXCLUDED.published_at, "
+            f"source_folder = EXCLUDED.source_folder, discount_policy_note = EXCLUDED.discount_policy_note, is_active = EXCLUDED.is_active;"
         )
         root_cat_id = ensure_category(ed["default_cat"], None)
 
@@ -545,18 +524,21 @@ def main():
                 if is_first_a19:
                     a19_initialized = True
                     used_prod_slugs.add("a-19-彩繪燈")
-                    lines.append(
-                        f"INSERT INTO products (id, slug, name, default_category_id) "
-                        f"VALUES ({sql_str(product_id)}, 'a-19-彩繪燈', '彩繪燈', {sql_str(sub_cat_id)}) "
-                        f"ON CONFLICT (id) DO NOTHING;"
+                    kept_product_ids.append(product_id)
+                    insert_lines.append(
+                        f"INSERT INTO products (id, slug, name, default_category_id, is_active) "
+                        f"VALUES ({sql_str(product_id)}, 'a-19-彩繪燈', '彩繪燈', {sql_str(sub_cat_id)}, TRUE) "
+                        f"ON CONFLICT (id) DO UPDATE SET slug = EXCLUDED.slug, name = EXCLUDED.name, "
+                        f"default_category_id = EXCLUDED.default_category_id, is_active = EXCLUDED.is_active;"
                     )
-                    lines.append(
+                    insert_lines.append(
                         f"INSERT INTO product_categories (product_id, category_id, is_primary) "
                         f"VALUES ({sql_str(product_id)}, {sql_str(sub_cat_id)}, TRUE) ON CONFLICT DO NOTHING;"
                     )
                     for v_sku, v_name, v_price, v_specs, v_opts, v_sort in A19_LANTERN_VARIANTS:
                         vid = uid(f"var:{v_sku}")
-                        lines.append(
+                        kept_variant_ids.append(vid)
+                        insert_lines.append(
                             f"INSERT INTO product_variants ("
                             f"id, product_id, sku_code, variant_name, option_values, list_price, sale_price, unit, is_discount_eligible, "
                             f"length_cm, width_cm, height_cm, specs_json, specs_text, status, is_random_style, is_made_to_order, notes, sort_order"
@@ -567,12 +549,15 @@ def main():
                             f"'active'::sku_status, FALSE, FALSE, '不含燈把、電池', {v_sort}"
                             f") ON CONFLICT (id) DO UPDATE SET "
                             f"variant_name = EXCLUDED.variant_name, option_values = EXCLUDED.option_values, "
-                            f"sale_price = EXCLUDED.sale_price, specs_text = EXCLUDED.specs_text, "
-                            f"notes = EXCLUDED.notes, sort_order = EXCLUDED.sort_order;"
+                            f"list_price = EXCLUDED.list_price, sale_price = EXCLUDED.sale_price, unit = EXCLUDED.unit, "
+                            f"is_discount_eligible = EXCLUDED.is_discount_eligible, length_cm = EXCLUDED.length_cm, "
+                            f"width_cm = EXCLUDED.width_cm, height_cm = EXCLUDED.height_cm, specs_json = EXCLUDED.specs_json, "
+                            f"specs_text = EXCLUDED.specs_text, status = EXCLUDED.status, is_random_style = EXCLUDED.is_random_style, "
+                            f"is_made_to_order = EXCLUDED.is_made_to_order, notes = EXCLUDED.notes, sort_order = EXCLUDED.sort_order;"
                         )
                         stats["created_skus"] += 1
                 else:
-                    lines.append(
+                    insert_lines.append(
                         f"INSERT INTO product_categories (product_id, category_id, is_primary) "
                         f"VALUES ({sql_str(product_id)}, {sql_str(sub_cat_id)}, FALSE) ON CONFLICT DO NOTHING;"
                     )
@@ -583,7 +568,7 @@ def main():
                 local_rel = f"{ed['folder_name']}/{cfile}" if cfile else ""
                 media_url = f"/media/{local_rel}" if local_rel else ""
                 mid = uid(f"media:{product_id}:{ed['code']}:{raw_pid}")
-                lines.append(
+                insert_lines.append(
                     f"INSERT INTO product_media (id, product_id, variant_id, url, local_path, alt_text, width_px, height_px, is_primary, sort_order) "
                     f"VALUES ({sql_str(mid)}, {sql_str(product_id)}, NULL, {sql_str(media_url)}, {sql_str(local_rel)}, "
                     f"{sql_str(it.get('photo_description', ''))}, {sql_num(csize[0])}, {sql_num(csize[1])}, {sql_bool(is_first_a19)}, {a19_media_sort}) "
@@ -591,7 +576,7 @@ def main():
                 )
                 a19_media_sort += 1
 
-                lines.append(
+                insert_lines.append(
                     f"INSERT INTO product_tags (product_id, tag_id) VALUES ({sql_str(product_id)}, {sql_str(tag_ids[ed['festival_tag']])}) ON CONFLICT DO NOTHING;"
                 )
 
@@ -600,7 +585,7 @@ def main():
                 for v_sku, *_ in A19_LANTERN_VARIANTS:
                     vid = uid(f"var:{v_sku}")
                     ci_id = uid(f"ci:{ed['code']}:{idx}:{v_sku}")
-                    lines.append(
+                    insert_lines.append(
                         f"INSERT INTO catalog_items ("
                         f"id, edition_id, variant_id, edition_product_code, source_file, page_number, "
                         f"edition_category, edition_price_text, bbox_1000, source_image_path, raw_payload"
@@ -638,6 +623,8 @@ def main():
 
                 product_id = uid(f"prod:{final_sku}")
                 variant_id = uid(f"var:{final_sku}")
+                kept_product_ids.append(product_id)
+                kept_variant_ids.append(variant_id)
 
                 base_slug = slugify(f"{final_sku}-{pname}")
                 pslug = base_slug
@@ -658,16 +645,17 @@ def main():
                 is_eligible = (not bool(INELIGIBLE_RE.search(combined_text))) and (sale_p is None or sale_p < 10000)
                 status = "clearance" if is_clearance else "active"
 
-                lines.append(
-                    f"INSERT INTO products (id, slug, name, default_category_id) "
-                    f"VALUES ({sql_str(product_id)}, {sql_str(pslug)}, {sql_str(pname)}, {sql_str(sub_cat_id)}) "
-                    f"ON CONFLICT (id) DO NOTHING;"
+                insert_lines.append(
+                    f"INSERT INTO products (id, slug, name, default_category_id, is_active) "
+                    f"VALUES ({sql_str(product_id)}, {sql_str(pslug)}, {sql_str(pname)}, {sql_str(sub_cat_id)}, TRUE) "
+                    f"ON CONFLICT (id) DO UPDATE SET slug = EXCLUDED.slug, name = EXCLUDED.name, "
+                    f"default_category_id = EXCLUDED.default_category_id, is_active = EXCLUDED.is_active;"
                 )
-                lines.append(
+                insert_lines.append(
                     f"INSERT INTO product_categories (product_id, category_id, is_primary) "
                     f"VALUES ({sql_str(product_id)}, {sql_str(sub_cat_id)}, TRUE) ON CONFLICT DO NOTHING;"
                 )
-                lines.append(
+                insert_lines.append(
                     f"INSERT INTO product_variants ("
                     f"id, product_id, sku_code, variant_name, list_price, sale_price, unit, is_discount_eligible, "
                     f"length_cm, width_cm, height_cm, specs_json, specs_text, status, is_random_style, is_made_to_order, notes"
@@ -676,7 +664,13 @@ def main():
                     f"{sql_num(list_p)}, {sql_num(sale_p)}, {sql_str(unit)}, {sql_bool(is_eligible)}, "
                     f"{sql_num(l_cm)}, {sql_num(w_cm)}, {sql_num(h_cm)}, {sql_json(specs_obj)}, {sql_str(specs_txt)}, "
                     f"{sql_str(status)}::sku_status, {sql_bool(is_random)}, {sql_bool(is_mto)}, {sql_str(sanitize_variant_notes(notes_txt))}"
-                    f") ON CONFLICT (id) DO NOTHING;"
+                    f") ON CONFLICT (id) DO UPDATE SET "
+                    f"variant_name = EXCLUDED.variant_name, list_price = EXCLUDED.list_price, sale_price = EXCLUDED.sale_price, "
+                    f"unit = EXCLUDED.unit, is_discount_eligible = EXCLUDED.is_discount_eligible, "
+                    f"length_cm = EXCLUDED.length_cm, width_cm = EXCLUDED.width_cm, height_cm = EXCLUDED.height_cm, "
+                    f"specs_json = EXCLUDED.specs_json, specs_text = EXCLUDED.specs_text, status = EXCLUDED.status, "
+                    f"is_random_style = EXCLUDED.is_random_style, is_made_to_order = EXCLUDED.is_made_to_order, "
+                    f"notes = EXCLUDED.notes;"
                 )
 
                 # Media
@@ -685,7 +679,7 @@ def main():
                 local_rel = f"{ed['folder_name']}/{cfile}" if cfile else ""
                 media_url = f"/media/{local_rel}" if local_rel else ""
                 mid = uid(f"media:{variant_id}:primary")
-                lines.append(
+                insert_lines.append(
                     f"INSERT INTO product_media (id, product_id, variant_id, url, local_path, alt_text, width_px, height_px, is_primary) "
                     f"VALUES ({sql_str(mid)}, {sql_str(product_id)}, NULL, {sql_str(media_url)}, {sql_str(local_rel)}, "
                     f"{sql_str(it.get('photo_description', ''))}, {sql_num(csize[0])}, {sql_num(csize[1])}, TRUE) "
@@ -707,7 +701,7 @@ def main():
                 if "新品上市" in combined_text:
                     item_tags.append("新品上市")
                 for tname in sorted(set(item_tags)):
-                    lines.append(
+                    insert_lines.append(
                         f"INSERT INTO product_tags (product_id, tag_id) VALUES ({sql_str(product_id)}, {sql_str(tag_ids[tname])}) ON CONFLICT DO NOTHING;"
                     )
 
@@ -723,7 +717,7 @@ def main():
             ci_id = uid(f"ci:{ed['code']}:{idx}")
             bbox = it.get("bbox_1000")
             bbox_sql = f"ARRAY[{bbox[0]},{bbox[1]},{bbox[2]},{bbox[3]}]::smallint[]" if bbox and len(bbox) == 4 else "NULL"
-            lines.append(
+            insert_lines.append(
                 f"INSERT INTO catalog_items ("
                 f"id, edition_id, variant_id, edition_product_code, source_file, page_number, "
                 f"edition_category, edition_price_text, bbox_1000, source_image_path, raw_payload"
@@ -735,13 +729,33 @@ def main():
             )
             stats["catalog_items"] += 1
 
-    lines.append("")
-    lines.append("COMMIT;")
+    def sql_list(values):
+        return ", ".join(sql_str(v) for v in values)
+
+    lines = [
+        "-- 自動產生之 EDM 匯入 SQL（請透過 scripts/import_edm.py 重新生成）",
+        "BEGIN;",
+        "",
+        f"DELETE FROM catalog_editions WHERE code NOT IN ({sql_list(kept_edition_codes)});",
+        "DELETE FROM catalog_items;",
+        "DELETE FROM product_media;",
+        "DELETE FROM product_categories;",
+        "DELETE FROM product_tags;",
+        f"DELETE FROM product_variants WHERE id NOT IN ({sql_list(kept_variant_ids)});",
+        f"DELETE FROM products WHERE id NOT IN ({sql_list(kept_product_ids)});",
+        f"DELETE FROM categories WHERE id NOT IN ({sql_list(kept_cat_ids)});",
+        f"DELETE FROM tags WHERE slug NOT IN ({sql_list(kept_tag_slugs)});",
+        "",
+        *insert_lines,
+        "",
+        "COMMIT;",
+    ]
 
     with open(out_sql, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 
     print(f"Generated {out_sql} ({os.path.getsize(out_sql)} bytes)")
+    print(f"  products: {len(kept_product_ids)}")
     for k, v in sorted(stats.items()):
         print(f"  {k}: {v}")
 

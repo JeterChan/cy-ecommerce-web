@@ -31,7 +31,7 @@ export function AddToQuoteButton({
         type="button"
         disabled={disabled}
         onClick={handleAdd}
-        className="mt-2 w-full rounded-lg border border-red-700 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+        className="mt-2 w-full rounded-lg border border-red-700 py-1.5 text-sm font-bold text-red-700 transition hover:bg-red-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
       >
         {disabled ? "已停產" : justAdded ? "✓ 已加入詢價車" : "+ 加入詢價"}
       </button>

@@ -260,7 +260,7 @@ export function PublicQuoteView({
               <div>
                 <span className="inline-block w-24 text-slate-500">訂貨單位</span>
                 <span className="font-semibold text-slate-900">{quote.companyName || "—"}</span>
-                <span className="ml-2 text-[11px] text-slate-500">
+                <span className="ml-2 text-xs text-slate-500">
                   （{CUSTOMER_TYPE_LABELS[quote.customerType]}）
                 </span>
               </div>
@@ -396,7 +396,7 @@ export function PublicQuoteView({
                   </p>
                 </div>
               )}
-              <div className="space-y-0.5 text-[11px] text-slate-500">
+              <div className="space-y-0.5 text-xs text-slate-500">
                 <p>※ 本報價單經雙方確認後方安排備貨、訂製與出貨。</p>
                 <p>※ 超材大件商品（長+寬+高 &gt; 150cm）運費依實際配送地區計價。</p>
                 {quote.acceptedAt && (

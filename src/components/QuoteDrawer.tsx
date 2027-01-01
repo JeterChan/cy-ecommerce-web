@@ -173,14 +173,14 @@ export function QuoteDrawer() {
                             className="max-h-full max-w-full object-contain"
                           />
                         ) : (
-                          <span className="text-[10px] text-slate-400">無圖</span>
+                          <span className="text-xs text-slate-400">無圖</span>
                         )}
                       </div>
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-white">
+                            <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-xs text-white">
                               {item.skuCode}
                             </span>
                             <Link
@@ -213,12 +213,12 @@ export function QuoteDrawer() {
                               </span>
                             )}
                             {!item.isDiscountEligible && (
-                              <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                              <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
                                 不計滿額折
                               </span>
                             )}
                             {item.isOversizeShipping && (
-                              <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800">
+                              <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">
                                 超材
                               </span>
                             )}
@@ -310,7 +310,7 @@ export function QuoteDrawer() {
                     </span>
                   </div>
                   {totals.nextTier && (
-                    <div className="rounded bg-red-50 px-2.5 py-1.5 text-[11px] text-red-700">
+                    <div className="rounded bg-red-50 px-2.5 py-1.5 text-xs text-red-700">
                       適用折扣品項再加{" "}
                       <strong>NT$ {totals.nextTier.amountNeeded.toLocaleString()}</strong>{" "}
                       即可升級享 <strong>{totals.nextTier.label}</strong>！
@@ -434,7 +434,7 @@ export function QuoteDrawer() {
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     手機號碼 <span className="text-red-600">*</span>
-                    <span className="text-[10px] font-normal text-slate-500">（與市話擇一）</span>
+                    <span className="text-xs font-normal text-slate-500">（與市話擇一）</span>
                   </label>
                   <input
                     type="tel"
@@ -447,7 +447,7 @@ export function QuoteDrawer() {
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     市內電話 <span className="text-red-600">*</span>
-                    <span className="text-[10px] font-normal text-slate-500">（與手機擇一）</span>
+                    <span className="text-xs font-normal text-slate-500">（與手機擇一）</span>
                   </label>
                   <input
                     type="tel"
@@ -471,7 +471,7 @@ export function QuoteDrawer() {
                   placeholder="name@company.com"
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                 />
-                <p className="mt-1 rounded border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] text-amber-800">
+                <p className="mt-1 rounded border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs text-amber-800">
                   系統會將詢價單與後續正式報價單寄送至此 E-mail 保存，免辦會員即可隨時追蹤。
                 </p>
               </div>
@@ -532,7 +532,7 @@ export function QuoteDrawer() {
                   <option value="postal_giro">郵政劃撥</option>
                   <option value="check">支票</option>
                 </select>
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-xs text-slate-500">
                   可先選擇偏好的付款方式（報價完成後將直接沿用），或維持「由業主報價後再確認」；實際付款資訊將於報價確認後提供。
                 </p>
               </div>

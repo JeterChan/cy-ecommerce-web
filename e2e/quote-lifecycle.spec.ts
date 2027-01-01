@@ -175,6 +175,11 @@ test.describe.serial("B2B Quote Lifecycle E2E Smoke Tests", () => {
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".no-print").first()).toBeHidden();
     await expect(page.locator("article")).toBeVisible();
+    const printTableFontSize = await page
+      .locator("article table")
+      .first()
+      .evaluate((el) => getComputedStyle(el).fontSize);
+    expect(printTableFontSize).toBe("12px");
     await page.emulateMedia({ media: "screen" });
 
     // Customer confirms the quote directly from classic mode toolbar

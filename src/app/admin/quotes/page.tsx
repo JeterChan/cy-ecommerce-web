@@ -156,7 +156,7 @@ export default async function AdminQuotesPage({ searchParams }: AdminQuotesPageP
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${badge.className}`}
+                          className={`rounded-full px-2 py-0.5 text-xs font-bold ${badge.className}`}
                         >
                           {badge.label}
                         </span>
@@ -172,7 +172,7 @@ export default async function AdminQuotesPage({ searchParams }: AdminQuotesPageP
                       <td className="px-4 py-3 text-slate-600">
                         <div>{item.phone || "—"}</div>
                         {item.lineId && (
-                          <div className="text-[11px] text-emerald-700">LINE: {item.lineId}</div>
+                          <div className="text-xs text-emerald-700">LINE: {item.lineId}</div>
                         )}
                       </td>
                       <td className="px-4 py-3 text-right font-bold whitespace-nowrap text-red-700">

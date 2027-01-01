@@ -47,7 +47,7 @@ export function LineOfficialCard({ compact = false }: { compact?: boolean }) {
           <div
             className={`${
               compact ? "h-[104px] w-[104px]" : "h-[120px] w-[120px]"
-            } flex items-center justify-center rounded bg-slate-50 text-[11px] text-slate-400`}
+            } flex items-center justify-center rounded bg-slate-50 text-xs text-slate-400`}
           >
             QR 載入中
           </div>

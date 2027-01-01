@@ -83,13 +83,13 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
           </div>
 
           <div>
-            <label className="mb-1 block font-semibold text-slate-600">EDM 期別</label>
+            <label className="mb-1 block font-semibold text-slate-600">EDM 目錄</label>
             <select
               name="edition"
               defaultValue={edition}
               className="rounded-lg border border-slate-300 bg-white px-3 py-2"
             >
-              <option value="all">全部期別</option>
+              <option value="all">全部目錄</option>
               {data.editions.map((ed) => (
                 <option key={ed.id} value={ed.code}>
                   {ed.title}
