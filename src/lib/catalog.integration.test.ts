@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { createDb, type AppDb } from "@/db";
 import {
   catalogEditions,
@@ -10,6 +12,8 @@ import {
   products,
   productTags,
   productVariants,
+  quoteItems,
+  quotes,
   tags,
 } from "@/db/schema";
 import { getCatalogFilters, listCatalogProducts } from "@/lib/catalog";
@@ -35,7 +39,7 @@ describe("Catalog product listing & filtering (seam: listCatalogProducts / getCa
 
   beforeEach(async () => {
     await db.execute(
-      sql`TRUNCATE TABLE catalog_items, product_media, product_tags, product_categories, product_variants, products, tags, categories, catalog_editions RESTART IDENTITY CASCADE`,
+      sql`TRUNCATE TABLE quote_items, quotes, catalog_items, product_media, product_tags, product_categories, product_variants, products, tags, categories, catalog_editions RESTART IDENTITY CASCADE`,
     );
   });
 
@@ -326,12 +330,11 @@ describe("Catalog product listing & filtering (seam: listCatalogProducts / getCa
   });
 
   it("finds variants by cross-edition catalog_items.edition_product_code", async () => {
-    const [ed2027, ed202609, ed2025Xmas] = await db
+    const [ed2027, ed202609] = await db
       .insert(catalogEditions)
       .values([
-        { code: "2027_01", title: "駿英企業社 2027.01 春節 EDM" },
-        { code: "2026_09", title: "駿英企業社 2026.09 綜合目錄 EDM" },
-        { code: "2025_xmas", title: "駿英企業社 2025 聖誕節 EDM" },
+        { code: "2027_01", title: "春節 EDM" },
+        { code: "2026_09", title: "辦公展示、獎盃與清潔擴音 EDM" },
       ])
       .returning();
 
@@ -372,21 +375,176 @@ describe("Catalog product listing & filtering (seam: listCatalogProducts / getCa
         sourceFile: "09.jpg",
         pageNumber: 9,
       },
-      {
-        editionId: ed2025Xmas.id,
-        variantId: variant.id,
-        editionProductCode: "BB-09",
-        sourceFile: "32.jpg",
-        pageNumber: 32,
-      },
     ]);
 
     const byI01 = await listCatalogProducts(db, { q: "I-01" });
     expect(byI01.total).toBe(1);
     expect(byI01.items.map((x) => x.skuCode)).toEqual(["A-19-08-W"]);
 
-    const byBB09 = await listCatalogProducts(db, { q: "BB-09" });
-    expect(byBB09.total).toBe(1);
-    expect(byBB09.items.map((x) => x.skuCode)).toEqual(["A-19-08-W"]);
+    const byA19 = await listCatalogProducts(db, { q: "A-19" });
+    expect(byA19.total).toBe(1);
+    expect(byA19.items.map((x) => x.skuCode)).toEqual(["A-19-08-W"]);
+  });
+
+  it("idempotently cleans up retired editions and exclusive products while preserving quotes and quote_items snapshots", async () => {
+    const KEPT_ED_2027_ID = "48c3da6f-9201-5ca8-b8c7-075c10c1783d";
+    const KEPT_ED_202609_ID = "0349299a-6f2d-5252-949c-20fc491b7e14";
+    const KEPT_PROD_A01_ID = "fb4b88c2-9f7b-57ff-b9f8-22752860bee3";
+    const KEPT_VAR_A01_ID = "c41937a1-d09b-5394-b6d4-bebc18707041";
+
+    const [edLegacySpring, edLegacyXmas, edKept2027, edKept202609] = await db
+      .insert(catalogEditions)
+      .values([
+        { code: "2026_spring", title: "駿英企業社 2026 春節 EDM", publishedAt: "2026-01-01" },
+        { code: "2025_xmas", title: "駿英企業社 2025 聖誕節 EDM", publishedAt: "2025-10-01" },
+        {
+          id: KEPT_ED_2027_ID,
+          code: "2027_01",
+          title: "駿英企業社 2027.01 春節 EDM",
+          publishedAt: "2027-01-01",
+        },
+        {
+          id: KEPT_ED_202609_ID,
+          code: "2026_09",
+          title: "駿英企業社 2026.09 綜合目錄 EDM",
+          publishedAt: "2026-09-01",
+        },
+      ])
+      .returning();
+
+    const [keptProdA01] = await db
+      .insert(products)
+      .values({
+        id: KEPT_PROD_A01_ID,
+        slug: "a-01-小型音樂花燈-不挑款",
+        name: "小型音樂花燈(不挑款)",
+        isActive: true,
+      })
+      .returning();
+    const [keptVarA01] = await db
+      .insert(productVariants)
+      .values({
+        id: KEPT_VAR_A01_ID,
+        productId: keptProdA01.id,
+        skuCode: "A-01",
+        variantName: "小型音樂花燈(不挑款)",
+        salePrice: "55",
+        unit: "個",
+      })
+      .returning();
+
+    const [oldProd] = await db
+      .insert(products)
+      .values({ slug: "legacy-xmas-tree-only", name: "舊聖誕專屬測試樹", isActive: true })
+      .returning();
+    const [oldVariant] = await db
+      .insert(productVariants)
+      .values({
+        productId: oldProd.id,
+        skuCode: "LEGACY-XMAS-999",
+        variantName: "舊聖誕專屬測試樹",
+        salePrice: "999",
+        unit: "棵",
+      })
+      .returning();
+    await db.insert(catalogItems).values([
+      {
+        editionId: edLegacySpring.id,
+        variantId: oldVariant.id,
+        editionProductCode: "LEGACY-S",
+        sourceFile: "01.jpg",
+        pageNumber: 1,
+      },
+      {
+        editionId: edLegacyXmas.id,
+        variantId: oldVariant.id,
+        editionProductCode: "LEGACY-X",
+        sourceFile: "01.jpg",
+        pageNumber: 1,
+      },
+    ]);
+
+    const [keptQuote] = await db
+      .insert(quotes)
+      .values({
+        quoteNumber: "Q-TEST-SEED-001",
+        status: "quoted",
+        contactName: "測試窗口",
+        totalAmount: "2053",
+      })
+      .returning();
+    await db.insert(quoteItems).values([
+      {
+        quoteId: keptQuote.id,
+        variantId: oldVariant.id,
+        skuCodeSnapshot: "LEGACY-XMAS-999",
+        productNameSnapshot: "舊聖誕專屬測試樹",
+        variantNameSnapshot: "舊聖誕專屬測試樹",
+        unitSnapshot: "棵",
+        quantity: 2,
+        unitPrice: "999",
+        sortOrder: 0,
+      },
+      {
+        quoteId: keptQuote.id,
+        variantId: keptVarA01.id,
+        skuCodeSnapshot: "A-01",
+        productNameSnapshot: "小型音樂花燈(不挑款)",
+        variantNameSnapshot: "小型音樂花燈(不挑款)",
+        unitSnapshot: "個",
+        quantity: 1,
+        unitPrice: "55",
+        sortOrder: 1,
+      },
+    ]);
+
+    const seedSql = readFileSync(path.resolve(process.cwd(), "db/02_seed_edm.sql"), "utf-8");
+    const client = await pool.connect();
+    try {
+      await client.query(seedSql);
+      // Re-run to verify idempotency
+      await client.query(seedSql);
+    } finally {
+      client.release();
+    }
+
+    // Editions updated in place and retired editions removed
+    expect(edKept2027.code).toBe("2027_01");
+    expect(edKept202609.code).toBe("2026_09");
+    const filters = await getCatalogFilters(db);
+    expect(filters.editions.map((e) => e.title)).toEqual([
+      "春節 EDM",
+      "辦公展示、獎盃與清潔擴音 EDM",
+    ]);
+
+    // Legacy exclusive product disappears from catalog
+    const allResult = await listCatalogProducts(db, { edition: "all", q: "LEGACY-XMAS-999" });
+    expect(allResult.total).toBe(0);
+
+    // Exact expected row counts
+    const prodCount = await db.execute(sql<{ c: number }>`SELECT count(*)::int AS c FROM products`);
+    const varCount = await db.execute(
+      sql<{ c: number }>`SELECT count(*)::int AS c FROM product_variants`,
+    );
+    expect(Number(prodCount.rows[0].c)).toBe(1466);
+    expect(Number(varCount.rows[0].c)).toBe(1481);
+
+    // Existing quote & quote_items snapshots remain intact; removed variantId decoupled via ON DELETE SET NULL, kept variantId preserved
+    const [reloadedQuote] = await db.select().from(quotes).where(eq(quotes.id, keptQuote.id));
+    expect(reloadedQuote.quoteNumber).toBe("Q-TEST-SEED-001");
+    expect(Number(reloadedQuote.totalAmount)).toBe(2053);
+
+    const reloadedItems = await db
+      .select()
+      .from(quoteItems)
+      .where(eq(quoteItems.quoteId, keptQuote.id));
+    const legacyItem = reloadedItems.find((i) => i.skuCodeSnapshot === "LEGACY-XMAS-999");
+    const keptItem = reloadedItems.find((i) => i.skuCodeSnapshot === "A-01");
+    expect(legacyItem?.variantId).toBeNull();
+    expect(legacyItem?.productNameSnapshot).toBe("舊聖誕專屬測試樹");
+    expect(legacyItem?.quantity).toBe(2);
+    expect(Number(legacyItem?.unitPrice)).toBe(999);
+    expect(keptItem?.variantId).toBe(KEPT_VAR_A01_ID);
+    expect(keptItem?.productNameSnapshot).toBe("小型音樂花燈(不挑款)");
   });
 });

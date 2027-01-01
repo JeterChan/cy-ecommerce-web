@@ -24,10 +24,10 @@ export const E2E_FIXTURES = {
     name: "E2E 客製水晶獎盃",
     sku: "E2E-UNP-01",
   },
-  xmasProduct: {
-    slug: "e2e-xmas-led-tree",
-    name: "E2E LED 聖誕樹燈串",
-    sku: "E2E-XMAS-01",
+  generalCatalogProduct: {
+    slug: "e2e-office-display-stand",
+    name: "E2E 展示架辦公組",
+    sku: "E2E-OFF-01",
     price: 850,
   },
   adminManagedProduct: {

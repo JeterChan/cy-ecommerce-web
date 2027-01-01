@@ -105,12 +105,14 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white shadow-xs">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
           <Link href="/" className="mr-2 flex shrink-0 items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-700 font-black text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-red-700 text-lg font-black text-white">
               駿
             </div>
             <div>
-              <div className="leading-tight font-bold text-slate-900">駿英企業社 B2B 商品目錄</div>
-              <div className="text-[11px] text-slate-500">LINE @066bmnnh｜訂購滿萬 96 折起</div>
+              <div className="text-lg leading-tight font-bold text-slate-900">
+                {COMPANY_INFO.catalogTitle}
+              </div>
+              <div className="text-xs text-slate-500">LINE @066bmnnh｜訂購滿萬 96 折起</div>
             </div>
           </Link>
 
@@ -133,11 +135,11 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               })}
               className={
                 edition === "all"
-                  ? "rounded-md bg-red-700 px-3.5 py-1.5 text-xs font-bold whitespace-nowrap text-white shadow-xs"
-                  : "rounded-md px-3.5 py-1.5 text-xs font-medium whitespace-nowrap text-slate-700 hover:bg-white"
+                  ? "rounded-md bg-red-700 px-3.5 py-1.5 text-sm font-bold whitespace-nowrap text-white shadow-xs"
+                  : "rounded-md px-3.5 py-1.5 text-sm font-medium whitespace-nowrap text-slate-700 hover:bg-white"
               }
             >
-              全部期別
+              全部目錄
             </Link>
             {filters.editions.map((ed) => (
               <Link
@@ -149,8 +151,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 })}
                 className={
                   edition === ed.code
-                    ? "rounded-md bg-red-700 px-3.5 py-1.5 text-xs font-bold whitespace-nowrap text-white shadow-xs"
-                    : "rounded-md px-3.5 py-1.5 text-xs font-medium whitespace-nowrap text-slate-700 hover:bg-white"
+                    ? "rounded-md bg-red-700 px-3.5 py-1.5 text-sm font-bold whitespace-nowrap text-white shadow-xs"
+                    : "rounded-md px-3.5 py-1.5 text-sm font-medium whitespace-nowrap text-slate-700 hover:bg-white"
                 }
               >
                 {ed.title}
@@ -289,18 +291,18 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                     ) : (
                       <span className="text-xs text-slate-400">無商品圖</span>
                     )}
-                    <span className="absolute top-2 left-2 rounded bg-slate-900/85 px-1.5 py-0.5 font-mono text-[10px] text-white">
+                    <span className="absolute top-2 left-2 rounded bg-slate-900/85 px-1.5 py-0.5 font-mono text-xs text-white">
                       {item.skuCode}
                     </span>
                     {item.status === "clearance" && (
-                      <span className="absolute top-2 right-2 rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      <span className="absolute top-2 right-2 rounded bg-amber-500 px-1.5 py-0.5 text-xs font-bold text-white">
                         售完為止
                       </span>
                     )}
                   </Link>
 
                   <div className="flex flex-1 flex-col p-3">
-                    <div className="mb-0.5 truncate text-[11px] text-slate-400">
+                    <div className="mb-0.5 truncate text-xs text-slate-400">
                       {item.editionTitle ?? "常態目錄"}
                       {item.pageNumber ? ` · P.${item.pageNumber}` : ""}
                     </div>
@@ -317,17 +319,15 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                     </p>
                     <div className="flex items-baseline justify-between gap-2 border-t border-slate-100 pt-2">
                       {item.salePrice === null ? (
-                        <span className="text-sm font-bold text-amber-700">需詢價</span>
+                        <span className="text-base font-bold text-amber-700">需詢價</span>
                       ) : (
-                        <span className="text-sm font-bold text-red-700">
+                        <span className="text-base font-bold text-red-700">
                           ${item.salePrice.toLocaleString()}
-                          <span className="text-[11px] font-normal text-slate-500">
-                            /{item.unit}
-                          </span>
+                          <span className="text-xs font-normal text-slate-500">/{item.unit}</span>
                         </span>
                       )}
                       {!item.isDiscountEligible && (
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
                           不計滿額折
                         </span>
                       )}

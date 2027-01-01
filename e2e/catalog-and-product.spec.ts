@@ -2,20 +2,67 @@ import { expect, test } from "@playwright/test";
 import { E2E_FIXTURES } from "./e2e-db";
 
 test.describe("Catalog Search, Filters, Product Detail & Quote Cart Persistence", () => {
+  test("displays updated catalog title, year-free edition tabs, and scaled screen typography", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    // 1. Page title & Header brand title
+    await expect(page).toHaveTitle("駿英企業社商品目錄");
+    await expect(page.locator("header")).toContainText("駿英企業社商品目錄");
+
+    // 2. Edition tabs: concrete year-free labels only
+    const allTab = page.getByRole("link", { name: "全部目錄", exact: true });
+    const springTab = page.getByRole("link", { name: "春節 EDM", exact: true });
+    const generalTab = page.getByRole("link", {
+      name: "辦公展示、獎盃與清潔擴音 EDM",
+      exact: true,
+    });
+    await expect(allTab).toBeVisible();
+    await expect(springTab).toBeVisible();
+    await expect(generalTab).toBeVisible();
+    await expect(page.getByRole("link", { name: "2026 春節 EDM" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "2025 聖誕節 EDM" })).toHaveCount(0);
+
+    for (const tab of [allTab, springTab, generalTab]) {
+      const text = (await tab.textContent()) ?? "";
+      expect(text).not.toMatch(/2025|2026|2027/);
+    }
+
+    // 3. Computed font sizes on screen (rem-scaled +1 step via @theme)
+    const bodyFontSize = await page.evaluate(() => getComputedStyle(document.body).fontSize);
+    const cardHeadingFontSize = await page
+      .locator("article h3")
+      .first()
+      .evaluate((el) => getComputedStyle(el).fontSize);
+    const tabFontSize = await allTab.evaluate((el) => getComputedStyle(el).fontSize);
+    const skuBadgeFontSize = await page
+      .locator("article span.font-mono")
+      .first()
+      .evaluate((el) => getComputedStyle(el).fontSize);
+
+    expect(bodyFontSize).toBe("18px");
+    expect(cardHeadingFontSize).toBe("16px");
+    expect(tabFontSize).toBe("16px");
+    expect(skuBadgeFontSize).toBe("14px");
+  });
+
   test("filters by edition, category, attribute tag, and search query with URL sync", async ({
     page,
   }) => {
     await page.goto("/");
 
-    // 1. Edition tab filter -> 2025 聖誕節 EDM
-    await page.getByRole("link", { name: "2025 聖誕節 EDM" }).click();
-    await expect(page).toHaveURL(/edition=2025_xmas/);
+    // 1. Edition tab filter -> 辦公展示、獎盃與清潔擴音 EDM
+    await page.getByRole("link", { name: "辦公展示、獎盃與清潔擴音 EDM", exact: true }).click();
+    await expect(page).toHaveURL(/edition=2026_09/);
     await expect(page.locator("article")).toHaveCount(1);
-    await expect(page.locator("article").first()).toContainText(E2E_FIXTURES.xmasProduct.sku);
+    await expect(page.locator("article").first()).toContainText(
+      E2E_FIXTURES.generalCatalogProduct.sku,
+    );
 
-    // 2. Switch to 2026 春節 EDM + filter by child category DIY燈籠 + tag 台灣製造
-    await page.getByRole("link", { name: "2026 春節 EDM" }).click();
-    await expect(page).toHaveURL(/edition=2026_spring/);
+    // 2. Switch to 春節 EDM + filter by child category DIY燈籠 + tag 台灣製造
+    await page.getByRole("link", { name: "春節 EDM", exact: true }).click();
+    await expect(page).toHaveURL(/edition=2027_01/);
 
     await page
       .locator("aside")
