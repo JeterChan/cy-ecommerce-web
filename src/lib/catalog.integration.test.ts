@@ -324,4 +324,69 @@ describe("Catalog product listing & filtering (seam: listCatalogProducts / getCa
     expect(unknownCat.total).toBe(0);
     expect(unknownCat.items).toEqual([]);
   });
+
+  it("finds variants by cross-edition catalog_items.edition_product_code", async () => {
+    const [ed2027, ed202609, ed2025Xmas] = await db
+      .insert(catalogEditions)
+      .values([
+        { code: "2027_01", title: "駿英企業社 2027.01 春節 EDM" },
+        { code: "2026_09", title: "駿英企業社 2026.09 綜合目錄 EDM" },
+        { code: "2025_xmas", title: "駿英企業社 2025 聖誕節 EDM" },
+      ])
+      .returning();
+
+    const [prod] = await db
+      .insert(products)
+      .values({
+        slug: "a-19-彩繪燈",
+        name: "彩繪燈",
+        isActive: true,
+      })
+      .returning();
+
+    const [variant] = await db
+      .insert(productVariants)
+      .values({
+        productId: prod.id,
+        skuCode: "A-19-08-W",
+        variantName: "8吋-白",
+        salePrice: "22",
+        unit: "個",
+        status: "active",
+        specsText: "8吋（約20.3cm）・白色",
+      })
+      .returning();
+
+    await db.insert(catalogItems).values([
+      {
+        editionId: ed2027.id,
+        variantId: variant.id,
+        editionProductCode: "A-19",
+        sourceFile: "640296_0.jpg",
+        pageNumber: 1,
+      },
+      {
+        editionId: ed202609.id,
+        variantId: variant.id,
+        editionProductCode: "I-01",
+        sourceFile: "09.jpg",
+        pageNumber: 9,
+      },
+      {
+        editionId: ed2025Xmas.id,
+        variantId: variant.id,
+        editionProductCode: "BB-09",
+        sourceFile: "32.jpg",
+        pageNumber: 32,
+      },
+    ]);
+
+    const byI01 = await listCatalogProducts(db, { q: "I-01" });
+    expect(byI01.total).toBe(1);
+    expect(byI01.items.map((x) => x.skuCode)).toEqual(["A-19-08-W"]);
+
+    const byBB09 = await listCatalogProducts(db, { q: "BB-09" });
+    expect(byBB09.total).toBe(1);
+    expect(byBB09.items.map((x) => x.skuCode)).toEqual(["A-19-08-W"]);
+  });
 });
