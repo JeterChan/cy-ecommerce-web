@@ -81,6 +81,12 @@ export interface CatalogFiltersData {
   tags: CatalogTagOption[];
 }
 
+export function formatCatalogCardTitle(productName: string, variantName: string): string {
+  const p = productName.trim();
+  const v = variantName.trim();
+  return v && v !== p ? `${p} · ${v}` : p;
+}
+
 export function resolveMediaUrl(localPath: string, fallbackUrl: string, baseUrl: string): string {
   const cleanBase = baseUrl.replace(/\/+$/, "");
   if (localPath) {
@@ -106,10 +112,15 @@ export async function listCatalogProducts(
   const query = params.q?.trim();
   if (query) {
     const pattern = `%${query}%`;
+    const editionCodeSub = db
+      .select({ variantId: catalogItems.variantId })
+      .from(catalogItems)
+      .where(ilike(catalogItems.editionProductCode, pattern));
     const searchCond = or(
       ilike(productVariants.skuCode, pattern),
       ilike(products.name, pattern),
       ilike(productVariants.specsText, pattern),
+      inArray(productVariants.id, editionCodeSub),
     );
     if (searchCond) conditions.push(searchCond);
   }

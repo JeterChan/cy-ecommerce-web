@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getDb } from "@/db";
-import { getCatalogFilters, listCatalogProducts } from "@/lib/catalog";
+import { formatCatalogCardTitle, getCatalogFilters, listCatalogProducts } from "@/lib/catalog";
 import { CatalogSearchForm } from "@/components/CatalogSearchForm";
 import { QuoteCartButton } from "@/components/QuoteCartButton";
 import { QuoteLookupButton } from "@/components/QuoteLookupButton";
@@ -309,7 +309,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                         href={`/products/${encodeURIComponent(item.slug)}`}
                         className="hover:text-red-700 hover:underline"
                       >
-                        {item.name}
+                        {formatCatalogCardTitle(item.name, item.variantName)}
                       </Link>
                     </h3>
                     <p className="mb-3 line-clamp-2 flex-1 text-xs text-slate-500">

@@ -69,6 +69,33 @@ EDITIONS = [
 INELIGIBLE_RE = re.compile(r"電子|擴音機|垃圾子車|麥克風|音響|喇叭|擴大機")
 UNIT_RE = re.compile(r"/\s*(個|對|組|支|串|碼|盒|入|顆|份|套|本|包|箱|條|張|台|款|座|棵)")
 
+A19_LANTERN_KEYS = {
+    ("2027_01", "A-19"),
+    ("2026_spring", "A-19"),
+    ("2025_xmas", "BB-09"),
+    ("2026_09", "I-01"),
+}
+
+# (sku_code, variant_name, sale_price, specs_text, option_values, sort_order)
+A19_LANTERN_VARIANTS = [
+    ("A-19-06-R", "6吋-紅", 23.0, "6吋（約15.2cm）・紅色", {"size": "6吋", "color": "紅"}, 0),
+    ("A-19-08-W", "8吋-白", 22.0, "8吋（約20.3cm）・白色", {"size": "8吋", "color": "白"}, 1),
+    ("A-19-08-R", "8吋-紅", 24.0, "8吋（約20.3cm）・紅色", {"size": "8吋", "color": "紅"}, 2),
+    ("A-19-08-Y", "8吋-黃", 24.0, "8吋（約20.3cm）・黃色", {"size": "8吋", "color": "黃"}, 3),
+    ("A-19-08-PK", "8吋-粉紅", 24.0, "8吋（約20.3cm）・粉紅色", {"size": "8吋", "color": "粉紅"}, 4),
+    ("A-19-08-OR", "8吋-橘", 24.0, "8吋（約20.3cm）・橘色", {"size": "8吋", "color": "橘"}, 5),
+    ("A-19-08-G", "8吋-綠", 24.0, "8吋（約20.3cm）・綠色", {"size": "8吋", "color": "綠"}, 6),
+    ("A-19-08-BL", "8吋-藍", 24.0, "8吋（約20.3cm）・藍色", {"size": "8吋", "color": "藍"}, 7),
+    ("A-19-10-W", "10吋-白", 26.0, "10吋（約25.4cm）・白色", {"size": "10吋", "color": "白"}, 8),
+    ("A-19-10-R", "10吋-紅", 28.0, "10吋（約25.4cm）・紅色", {"size": "10吋", "color": "紅"}, 9),
+    ("A-19-10-Y", "10吋-黃", 28.0, "10吋（約25.4cm）・黃色", {"size": "10吋", "color": "黃"}, 10),
+    ("A-19-10-PK", "10吋-粉紅", 28.0, "10吋（約25.4cm）・粉紅色", {"size": "10吋", "color": "粉紅"}, 11),
+    ("A-19-12-W", "12吋-白", 30.0, "12吋（約30.5cm）・白色", {"size": "12吋", "color": "白"}, 12),
+    ("A-19-12-R", "12吋-紅", 32.0, "12吋（約30.5cm）・紅色", {"size": "12吋", "color": "紅"}, 13),
+    ("A-19-12-Y", "12吋-黃", 32.0, "12吋（約30.5cm）・黃色", {"size": "12吋", "color": "黃"}, 14),
+    ("A-19-12-PK", "12吋-粉紅", 32.0, "12吋（約30.5cm）・粉紅色", {"size": "12吋", "color": "粉紅"}, 15),
+]
+
 # 2027.01 目錄同圖多規格項目拆分規則：確保每個獨立貨號與價格都正確匯入主庫，共用同一張裁切圖。
 SPLIT_MULTI_VARIANTS_2027_01 = {
     "AB-0201": [
@@ -425,6 +452,12 @@ def main():
     lines.append("-- 自動產生之 EDM 匯入 SQL（請透過 scripts/import_edm.py 重新生成）")
     lines.append("BEGIN;")
     lines.append("")
+    lines.append("DELETE FROM products WHERE slug IN ('i-01-彩繪燈', 'bb-09-彩繪燈');")
+    lines.append("DELETE FROM product_variants WHERE sku_code IN ('A-19', 'I-01', 'BB-09');")
+    lines.append(
+        "DELETE FROM product_media WHERE product_id IN (SELECT id FROM products WHERE slug = 'a-19-彩繪燈') AND variant_id IS NULL;"
+    )
+    lines.append("")
 
     # 1. Tags
     tag_defs = [
@@ -477,6 +510,8 @@ def main():
     sku_registry = {}
     used_prod_slugs = set()
     used_sku_codes = Counter()
+    a19_initialized = False
+    a19_media_sort = 0
 
     stats = Counter()
 
@@ -503,6 +538,80 @@ def main():
             idx = it.get("index")
 
             sub_cat_id = ensure_category(cat_txt, root_cat_id) if cat_txt else root_cat_id
+
+            if (ed["code"], raw_pid) in A19_LANTERN_KEYS:
+                product_id = uid("prod:A-19")
+                is_first_a19 = not a19_initialized
+                if is_first_a19:
+                    a19_initialized = True
+                    used_prod_slugs.add("a-19-彩繪燈")
+                    lines.append(
+                        f"INSERT INTO products (id, slug, name, default_category_id) "
+                        f"VALUES ({sql_str(product_id)}, 'a-19-彩繪燈', '彩繪燈', {sql_str(sub_cat_id)}) "
+                        f"ON CONFLICT (id) DO NOTHING;"
+                    )
+                    lines.append(
+                        f"INSERT INTO product_categories (product_id, category_id, is_primary) "
+                        f"VALUES ({sql_str(product_id)}, {sql_str(sub_cat_id)}, TRUE) ON CONFLICT DO NOTHING;"
+                    )
+                    for v_sku, v_name, v_price, v_specs, v_opts, v_sort in A19_LANTERN_VARIANTS:
+                        vid = uid(f"var:{v_sku}")
+                        lines.append(
+                            f"INSERT INTO product_variants ("
+                            f"id, product_id, sku_code, variant_name, option_values, list_price, sale_price, unit, is_discount_eligible, "
+                            f"length_cm, width_cm, height_cm, specs_json, specs_text, status, is_random_style, is_made_to_order, notes, sort_order"
+                            f") VALUES ("
+                            f"{sql_str(vid)}, {sql_str(product_id)}, {sql_str(v_sku)}, {sql_str(v_name)}, {sql_json(v_opts)}, "
+                            f"NULL, {sql_num(v_price)}, '個', TRUE, "
+                            f"NULL, NULL, NULL, '{{}}'::jsonb, {sql_str(v_specs)}, "
+                            f"'active'::sku_status, FALSE, FALSE, '不含燈把、電池', {v_sort}"
+                            f") ON CONFLICT (id) DO UPDATE SET "
+                            f"variant_name = EXCLUDED.variant_name, option_values = EXCLUDED.option_values, "
+                            f"sale_price = EXCLUDED.sale_price, specs_text = EXCLUDED.specs_text, "
+                            f"notes = EXCLUDED.notes, sort_order = EXCLUDED.sort_order;"
+                        )
+                        stats["created_skus"] += 1
+                else:
+                    lines.append(
+                        f"INSERT INTO product_categories (product_id, category_id, is_primary) "
+                        f"VALUES ({sql_str(product_id)}, {sql_str(sub_cat_id)}, FALSE) ON CONFLICT DO NOTHING;"
+                    )
+                    stats["merged_cross_edition"] += 1
+
+                cfile = it.get("cropped_image_file", "")
+                csize = it.get("cropped_size_px") or [None, None]
+                local_rel = f"{ed['folder_name']}/{cfile}" if cfile else ""
+                media_url = f"/media/{local_rel}" if local_rel else ""
+                mid = uid(f"media:{product_id}:{ed['code']}:{raw_pid}")
+                lines.append(
+                    f"INSERT INTO product_media (id, product_id, variant_id, url, local_path, alt_text, width_px, height_px, is_primary, sort_order) "
+                    f"VALUES ({sql_str(mid)}, {sql_str(product_id)}, NULL, {sql_str(media_url)}, {sql_str(local_rel)}, "
+                    f"{sql_str(it.get('photo_description', ''))}, {sql_num(csize[0])}, {sql_num(csize[1])}, {sql_bool(is_first_a19)}, {a19_media_sort}) "
+                    f"ON CONFLICT (id) DO NOTHING;"
+                )
+                a19_media_sort += 1
+
+                lines.append(
+                    f"INSERT INTO product_tags (product_id, tag_id) VALUES ({sql_str(product_id)}, {sql_str(tag_ids[ed['festival_tag']])}) ON CONFLICT DO NOTHING;"
+                )
+
+                bbox = it.get("bbox_1000")
+                bbox_sql = f"ARRAY[{bbox[0]},{bbox[1]},{bbox[2]},{bbox[3]}]::smallint[]" if bbox and len(bbox) == 4 else "NULL"
+                for v_sku, *_ in A19_LANTERN_VARIANTS:
+                    vid = uid(f"var:{v_sku}")
+                    ci_id = uid(f"ci:{ed['code']}:{idx}:{v_sku}")
+                    lines.append(
+                        f"INSERT INTO catalog_items ("
+                        f"id, edition_id, variant_id, edition_product_code, source_file, page_number, "
+                        f"edition_category, edition_price_text, bbox_1000, source_image_path, raw_payload"
+                        f") VALUES ("
+                        f"{sql_str(ci_id)}, {sql_str(ed_id)}, {sql_str(vid)}, {sql_str(raw_pid)}, {sql_str(sf)}, "
+                        f"{sql_num(page)}, {sql_str(cat_txt)}, {sql_str(price_txt)}, {bbox_sql}, "
+                        f"{sql_str(it.get('source_image_path', ''))}, {sql_json(it)}"
+                        f") ON CONFLICT (id) DO NOTHING;"
+                    )
+                    stats["catalog_items"] += 1
+                continue
 
             # Decide whether to merge into existing SKU (cross-edition same product_id & similar name)
             merged = False
@@ -597,7 +706,7 @@ def main():
                     item_tags.append("台灣製造")
                 if "新品上市" in combined_text:
                     item_tags.append("新品上市")
-                for tname in set(item_tags):
+                for tname in sorted(set(item_tags)):
                     lines.append(
                         f"INSERT INTO product_tags (product_id, tag_id) VALUES ({sql_str(product_id)}, {sql_str(tag_ids[tname])}) ON CONFLICT DO NOTHING;"
                     )

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveMediaUrl } from "@/lib/catalog";
+import { formatCatalogCardTitle, resolveMediaUrl } from "@/lib/catalog";
 
 describe("resolveMediaUrl", () => {
   it("encodes non-ASCII path segments for absolute HTTP(S) base URLs and normalizes slashes", () => {
@@ -34,5 +34,22 @@ describe("resolveMediaUrl", () => {
     expect(
       resolveMediaUrl("", "https://fallback.example.com/a.jpg", "https://pub-test.r2.dev"),
     ).toBe("https://fallback.example.com/a.jpg");
+  });
+});
+
+describe("formatCatalogCardTitle", () => {
+  it("appends variantName separated by a middle dot when it differs from productName", () => {
+    expect(formatCatalogCardTitle("彩繪燈", "8吋-白")).toBe("彩繪燈 · 8吋-白");
+  });
+
+  it("returns only productName when variantName matches productName", () => {
+    expect(formatCatalogCardTitle("小型音樂花燈(不挑款)", "小型音樂花燈(不挑款)")).toBe(
+      "小型音樂花燈(不挑款)",
+    );
+  });
+
+  it("returns only productName when variantName is empty or whitespace", () => {
+    expect(formatCatalogCardTitle("手提式DIY花型燈籠", "")).toBe("手提式DIY花型燈籠");
+    expect(formatCatalogCardTitle("手提式DIY花型燈籠", "   ")).toBe("手提式DIY花型燈籠");
   });
 });
