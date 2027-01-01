@@ -23,6 +23,10 @@ body {
     display: none !important;
   }
 
+  thead {
+    display: table-header-group;
+  }
+
   tr,
   .print-avoid-break {
     break-inside: avoid;

@@ -7,10 +7,13 @@ export const dynamic = "force-dynamic";
 
 interface QuotePageProps {
   params: Promise<{ shareToken: string }>;
+  searchParams?: Promise<{ format?: string }>;
 }
 
-export default async function PublicQuotePage({ params }: QuotePageProps) {
+export default async function PublicQuotePage({ params, searchParams }: QuotePageProps) {
   const { shareToken } = await params;
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const initialFormat = resolvedSearchParams?.format === "classic" ? "classic" : "modern";
   const db = getDb();
   const quote = await getQuoteByShareToken(db, decodeURIComponent(shareToken));
 
@@ -18,5 +21,5 @@ export default async function PublicQuotePage({ params }: QuotePageProps) {
     notFound();
   }
 
-  return <PublicQuoteView initialQuote={quote} />;
+  return <PublicQuoteView initialQuote={quote} initialFormat={initialFormat} />;
 }
