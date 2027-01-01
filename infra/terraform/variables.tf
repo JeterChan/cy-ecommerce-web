@@ -21,6 +21,12 @@ variable "neon_region_id" {
   default     = "aws-ap-southeast-1"
 }
 
+variable "neon_org_id" {
+  description = "Optional Neon Organization ID (starts with org-). Required by Neon when using a personal API key in an organization."
+  type        = string
+  default     = null
+}
+
 variable "neon_pg_version" {
   description = "PostgreSQL major version on Neon."
   type        = number

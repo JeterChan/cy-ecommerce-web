@@ -29,6 +29,7 @@ resource "random_id" "admin_session_secret" {
 # 1. Neon PostgreSQL 16 (Free tier: 0.5 GB storage, pg_trgm supported, auto-wake)
 resource "neon_project" "main" {
   name                      = local.resource_prefix
+  org_id                    = var.neon_org_id
   pg_version                = var.neon_pg_version
   region_id                 = var.neon_region_id
   history_retention_seconds = var.neon_history_retention_seconds

@@ -2,6 +2,8 @@
 environment           = "staging"
 project_name          = "cy-ecommerce-web"
 neon_region_id        = "aws-ap-southeast-1"
+# Required if Neon API returns "org_id is required" (find under Organization settings, starts with org-)
+# neon_org_id         = "org-xxxxxxxxxxxxxxxxxxxx"
 cloudflare_account_id = "replace-with-your-cloudflare-account-id"
 r2_bucket_location    = "apac"
 github_repo           = "JeterChan/cy-ecommerce-web"

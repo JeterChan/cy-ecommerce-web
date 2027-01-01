@@ -2,6 +2,13 @@
 
 本手冊說明如何以 **Terraform** 統一建立與管理 `cy-ecommerce-web` 的零月費雲端測試環境（`staging`），並將手動設定壓縮到最低。
 
+> [!TIP]
+> 若要以互動式精靈逐步完成本手冊的憑證取得、`staging.tfvars` 產生、Terraform 套用、資料庫初始化與 R2 圖片同步，可直接執行：
+>
+> ```bash
+> ./scripts/setup-staging-wizard.sh
+> ```
+
 ---
 
 ## 一、最小手動前置準備（無法由 Terraform 自動化）
