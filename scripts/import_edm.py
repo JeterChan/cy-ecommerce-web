@@ -454,6 +454,9 @@ def main():
     lines.append("")
     lines.append("DELETE FROM products WHERE slug IN ('i-01-彩繪燈', 'bb-09-彩繪燈');")
     lines.append("DELETE FROM product_variants WHERE sku_code IN ('A-19', 'I-01', 'BB-09');")
+    lines.append(
+        "DELETE FROM product_media WHERE product_id IN (SELECT id FROM products WHERE slug = 'a-19-彩繪燈') AND variant_id IS NULL;"
+    )
     lines.append("")
 
     # 1. Tags

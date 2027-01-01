@@ -3,6 +3,7 @@ BEGIN;
 
 DELETE FROM products WHERE slug IN ('i-01-彩繪燈', 'bb-09-彩繪燈');
 DELETE FROM product_variants WHERE sku_code IN ('A-19', 'I-01', 'BB-09');
+DELETE FROM product_media WHERE product_id IN (SELECT id FROM products WHERE slug = 'a-19-彩繪燈') AND variant_id IS NULL;
 
 INSERT INTO tags (id, name, slug, tag_group) VALUES ('2aa9b83d-da7e-51b8-b149-e7aec1c92d4a', '春節', 'spring-festival', 'festival') ON CONFLICT (slug) DO NOTHING;
 INSERT INTO tags (id, name, slug, tag_group) VALUES ('e3bb56f8-2aae-53ad-8260-ba8264f3b282', '聖誕節', 'christmas', 'festival') ON CONFLICT (slug) DO NOTHING;
