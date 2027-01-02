@@ -25,6 +25,10 @@ export default defineConfig({
       ...process.env,
       DATABASE_URL: E2E_DATABASE_URL,
       OTEL_SDK_DISABLED: "true",
+      RATE_LIMIT_MAX_OVERRIDE: "1000",
+      ADMIN_SESSION_SECRET:
+        process.env.ADMIN_SESSION_SECRET ||
+        "e2e-only-test-session-secret-not-for-production-use-0123456789",
     },
   },
 });

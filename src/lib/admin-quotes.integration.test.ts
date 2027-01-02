@@ -266,9 +266,29 @@ describe("admin-quotes (against real PostgreSQL)", () => {
       shippingFee: 250,
       extraFee: 50,
     });
+    expect(overridden.discountRateOverride).toBe(0.85);
     expect(overridden.discountRate).toBe(0.85);
     expect(overridden.discountAmount).toBe(1_500);
     expect(overridden.totalAmount).toBe(8_800);
+
+    // Partial update omitting discountRateOverride preserves saved override and calculated totals
+    const partialUpdated = await updateAdminQuote(db, created.id, {
+      internalNotes: "只改備註",
+    });
+    expect(partialUpdated.internalNotes).toBe("只改備註");
+    expect(partialUpdated.discountRateOverride).toBe(0.85);
+    expect(partialUpdated.discountRate).toBe(0.85);
+    expect(partialUpdated.discountAmount).toBe(1_500);
+    expect(partialUpdated.totalAmount).toBe(8_800);
+
+    // Explicitly passing null clears override and reverts to automatic tier (0.96 -> discount 400 -> total 9,900)
+    const cleared = await updateAdminQuote(db, created.id, {
+      discountRateOverride: null,
+    });
+    expect(cleared.discountRateOverride).toBeNull();
+    expect(cleared.discountRate).toBe(0.96);
+    expect(cleared.discountAmount).toBe(400);
+    expect(cleared.totalAmount).toBe(9_900);
 
     // Invalid discountRateOverride (<= 0 or > 1)
     await expect(updateAdminQuote(db, created.id, { discountRateOverride: 0 })).rejects.toThrow(

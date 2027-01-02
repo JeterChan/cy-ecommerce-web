@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 import {
   ADMIN_SESSION_COOKIE,
@@ -102,5 +102,94 @@ describe("admin-auth unit (scrypt + signed session + cookies)", () => {
     expect(cleared?.value).toBe("");
     expect(cleared?.maxAge).toBe(0);
     expect(cleared?.httpOnly).toBe(true);
+  });
+});
+
+describe("admin-auth session secret security", () => {
+  const sampleUser = {
+    staffId: "staff-1",
+    email: "owner@junying.tw",
+    name: "駿英業主",
+  };
+  const originalSecret = process.env.ADMIN_SESSION_SECRET;
+  const sampleToken = createSessionToken(sampleUser, {
+    secret: "bootstrap-secret-for-verify-test-12345",
+    ttlSeconds: 3600,
+    nowMs: 1_700_000_000_000,
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    if (originalSecret === undefined) {
+      delete process.env.ADMIN_SESSION_SECRET;
+    } else {
+      process.env.ADMIN_SESSION_SECRET = originalSecret;
+    }
+  });
+
+  it("throws in production when ADMIN_SESSION_SECRET is unset or whitespace only", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    delete process.env.ADMIN_SESSION_SECRET;
+
+    expect(() => createSessionToken(sampleUser)).toThrow();
+    expect(() => verifySessionToken(sampleToken, { nowMs: 1_700_000_001_000 })).toThrow();
+
+    vi.stubEnv("ADMIN_SESSION_SECRET", "   \t\n  ");
+    expect(() => createSessionToken(sampleUser)).toThrow();
+    expect(() => verifySessionToken(sampleToken, { nowMs: 1_700_000_001_000 })).toThrow();
+  });
+
+  it("throws in production when ADMIN_SESSION_SECRET is a known placeholder", () => {
+    vi.stubEnv("NODE_ENV", "production");
+
+    for (const placeholder of [
+      "cy-ecommerce-dev-session-secret-change-in-prod",
+      "change-this-to-a-long-random-secret",
+    ]) {
+      vi.stubEnv("ADMIN_SESSION_SECRET", placeholder);
+      expect(() => createSessionToken(sampleUser)).toThrow();
+      expect(() => verifySessionToken(sampleToken, { nowMs: 1_700_000_001_000 })).toThrow();
+    }
+  });
+
+  it("throws in production when ADMIN_SESSION_SECRET is shorter than 32 chars after trim", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ADMIN_SESSION_SECRET", `  ${"a".repeat(31)}  `);
+
+    expect(() => createSessionToken(sampleUser)).toThrow();
+    expect(() => verifySessionToken(sampleToken, { nowMs: 1_700_000_001_000 })).toThrow();
+  });
+
+  it("succeeds and round-trips in production with a strong secret (>= 32 chars)", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ADMIN_SESSION_SECRET", "prod-strong-random-secret-key-0123456789");
+
+    const nowMs = 1_700_000_000_000;
+    const token = createSessionToken(sampleUser, { ttlSeconds: 3600, nowMs });
+    const session = verifySessionToken(token, { nowMs: nowMs + 1_000 });
+    expect(session?.staffId).toBe(sampleUser.staffId);
+    expect(session?.email).toBe(sampleUser.email);
+    expect(session?.name).toBe(sampleUser.name);
+  });
+
+  it("uses development fallback consistently in development and test when unset", () => {
+    const nowMs = 1_700_000_000_000;
+    let devToken = "";
+
+    for (const env of ["development", "test"] as const) {
+      vi.stubEnv("NODE_ENV", env);
+      delete process.env.ADMIN_SESSION_SECRET;
+
+      const token = createSessionToken(sampleUser, { ttlSeconds: 3600, nowMs });
+      if (!devToken) {
+        devToken = token;
+      } else {
+        expect(token).toBe(devToken);
+      }
+
+      const session = verifySessionToken(token, { nowMs: nowMs + 1_000 });
+      expect(session?.staffId).toBe(sampleUser.staffId);
+      expect(session?.email).toBe(sampleUser.email);
+    }
   });
 });

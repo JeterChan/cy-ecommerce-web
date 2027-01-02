@@ -10,6 +10,7 @@ export function getTestDb(): AppDb {
 export async function resetAllTestTables(db: AppDb = getDb()): Promise<void> {
   await db.execute(
     sql`TRUNCATE TABLE
+      api_rate_limits,
       quote_items,
       quotes,
       catalog_items,
@@ -44,9 +45,15 @@ export function createJsonRequest(
     body?: unknown;
     rawBody?: string;
     cookie?: string;
+    headers?: Record<string, string>;
   } = {},
 ): NextRequest {
   const headers = new Headers();
+  if (options.headers) {
+    for (const [key, value] of Object.entries(options.headers)) {
+      headers.set(key, value);
+    }
+  }
   if (options.body !== undefined || options.rawBody !== undefined) {
     headers.set("content-type", "application/json");
   }

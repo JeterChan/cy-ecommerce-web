@@ -324,6 +324,7 @@ export const quotes = pgTable(
       .notNull()
       .default("0"),
     discountRate: numeric("discount_rate", { precision: 5, scale: 4 }).notNull().default("1.0000"),
+    discountRateOverride: numeric("discount_rate_override", { precision: 5, scale: 4 }),
     discountAmount: numeric("discount_amount", { precision: 12, scale: 2 }).notNull().default("0"),
     shippingFee: numeric("shipping_fee", { precision: 12, scale: 2 }).notNull().default("0"),
     extraFee: numeric("extra_fee", { precision: 12, scale: 2 }).notNull().default("0"),
@@ -350,6 +351,10 @@ export const quotes = pgTable(
     check(
       "chk_quotes_discount_rate",
       sql`${table.discountRate} > 0 AND ${table.discountRate} <= 1`,
+    ),
+    check(
+      "chk_quotes_discount_rate_override",
+      sql`${table.discountRateOverride} IS NULL OR (${table.discountRateOverride} > 0 AND ${table.discountRateOverride} <= 1)`,
     ),
     check("chk_quotes_discount_amount", sql`${table.discountAmount} >= 0`),
     check("chk_quotes_shipping_fee", sql`${table.shippingFee} >= 0`),
@@ -392,4 +397,14 @@ export const quoteItems = pgTable(
     check("chk_quote_items_unit_price", sql`${table.unitPrice} IS NULL OR ${table.unitPrice} >= 0`),
     check("chk_quote_items_addon_fee", sql`${table.addonFee} >= 0`),
   ],
+);
+
+export const apiRateLimits = pgTable(
+  "api_rate_limits",
+  {
+    key: varchar("key", { length: 200 }).primaryKey(),
+    hitCount: integer("hit_count").notNull(),
+    resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("idx_api_rate_limits_reset_at").on(table.resetAt)],
 );

@@ -47,7 +47,9 @@ export function AdminQuoteEditor({ initialQuote }: { initialQuote: AdminQuoteDet
 
   const [shippingFeeStr, setShippingFeeStr] = useState(String(initialQuote.shippingFee ?? 0));
   const [extraFeeStr, setExtraFeeStr] = useState(String(initialQuote.extraFee ?? 0));
-  const [discountOverrideStr, setDiscountOverrideStr] = useState("");
+  const [discountOverrideStr, setDiscountOverrideStr] = useState(
+    initialQuote.discountRateOverride !== null ? String(initialQuote.discountRateOverride) : "",
+  );
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | "">(
     initialQuote.paymentMethod ?? "",
   );
@@ -89,7 +91,11 @@ export function AdminQuoteEditor({ initialQuote }: { initialQuote: AdminQuoteDet
     setItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
   }
 
-  async function handleSave(targetStatus?: QuoteStatus) {
+  async function handleSave(options?: {
+    targetStatus?: QuoteStatus;
+    sendQuoteNotification?: boolean;
+  }) {
+    const targetStatus = options?.targetStatus;
     setErrorMsg(null);
     setSuccessMsg(null);
     setSaving(true);
@@ -100,6 +106,7 @@ export function AdminQuoteEditor({ initialQuote }: { initialQuote: AdminQuoteDet
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           status: targetStatus ?? quote.status,
+          sendQuoteNotification: options?.sendQuoteNotification ?? false,
           shippingFee: shippingFeeNum,
           extraFee: extraFeeNum,
           discountRateOverride:
@@ -125,6 +132,9 @@ export function AdminQuoteEditor({ initialQuote }: { initialQuote: AdminQuoteDet
 
       const updated = data as AdminQuoteDetail;
       setQuote(updated);
+      setDiscountOverrideStr(
+        updated.discountRateOverride !== null ? String(updated.discountRateOverride) : "",
+      );
       setValidUntil(updated.validUntil ?? "");
       setSuccessMsg(
         targetStatus
@@ -473,10 +483,12 @@ export function AdminQuoteEditor({ initialQuote }: { initialQuote: AdminQuoteDet
               <button
                 type="button"
                 disabled={saving}
-                onClick={() => handleSave("quoted")}
+                onClick={() => handleSave({ targetStatus: "quoted", sendQuoteNotification: true })}
                 className="w-full rounded-lg bg-sky-600 py-2.5 text-xs font-bold text-white hover:bg-sky-700 disabled:opacity-50"
               >
-                儲存並送出正式報價（轉為「已正式報價」）
+                {quote.status === "quoted"
+                  ? "儲存並重寄正式報價"
+                  : "儲存並送出正式報價（轉為「已正式報價」）"}
               </button>
             )}
 
@@ -484,7 +496,7 @@ export function AdminQuoteEditor({ initialQuote }: { initialQuote: AdminQuoteDet
               <button
                 type="button"
                 disabled={saving}
-                onClick={() => handleSave("accepted")}
+                onClick={() => handleSave({ targetStatus: "accepted" })}
                 className="w-full rounded-lg bg-emerald-600 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
               >
                 ✓ 業主代標記為「客戶已確認」（LINE 口頭確認）
@@ -495,7 +507,7 @@ export function AdminQuoteEditor({ initialQuote }: { initialQuote: AdminQuoteDet
               <button
                 type="button"
                 disabled={saving || quote.status === "accepted"}
-                onClick={() => handleSave("expired")}
+                onClick={() => handleSave({ targetStatus: "expired" })}
                 className="rounded-lg border border-slate-200 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-40"
               >
                 標記已逾期
@@ -503,7 +515,7 @@ export function AdminQuoteEditor({ initialQuote }: { initialQuote: AdminQuoteDet
               <button
                 type="button"
                 disabled={saving}
-                onClick={() => handleSave("cancelled")}
+                onClick={() => handleSave({ targetStatus: "cancelled" })}
                 className="rounded-lg border border-rose-200 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-40"
               >
                 取消報價單

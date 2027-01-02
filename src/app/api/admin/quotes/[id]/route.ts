@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { requireAdminApiSession } from "@/lib/admin-auth";
 import { logger } from "@/lib/logger";
-import { notifyQuoteQuoted } from "@/lib/notifications/quote-notifications";
+import { notifyQuoteAccepted, notifyQuoteQuoted } from "@/lib/notifications/quote-notifications";
 import {
   getAdminQuoteById,
   updateAdminQuote,
@@ -41,6 +41,12 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   const db = getDb();
 
   try {
+    const existing = await getAdminQuoteById(db, id);
+    if (!existing) {
+      return NextResponse.json({ error: "找不到對應的報價單" }, { status: 404 });
+    }
+    const previousStatus = existing.status;
+
     const updated = await updateAdminQuote(db, id, body);
     logger.info(
       {
@@ -54,24 +60,31 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
       "Staff updated quote",
     );
 
-    if (body.status === "quoted" && updated.status === "quoted") {
-      await notifyQuoteQuoted(
-        {
-          id: updated.id,
-          quoteNumber: updated.quoteNumber,
-          shareToken: updated.shareToken,
-          status: updated.status,
-          companyName: updated.companyName,
-          contactName: updated.contactName,
-          phone: updated.phone,
-          email: updated.email,
-          itemCount: updated.items.length,
-          totalAmount: updated.totalAmount,
-          validUntil: updated.validUntil,
-          hasUnpricedItems: updated.hasUnpricedItems,
-        },
-        { baseUrl: process.env.APP_BASE_URL || request.nextUrl.origin },
-      );
+    const baseUrl = process.env.APP_BASE_URL || request.nextUrl.origin;
+    const snapshot = {
+      id: updated.id,
+      quoteNumber: updated.quoteNumber,
+      shareToken: updated.shareToken,
+      status: updated.status,
+      companyName: updated.companyName,
+      contactName: updated.contactName,
+      phone: updated.phone,
+      email: updated.email,
+      itemCount: updated.items.length,
+      totalAmount: updated.totalAmount,
+      validUntil: updated.validUntil,
+      hasUnpricedItems: updated.hasUnpricedItems,
+    };
+
+    const transitionedToQuoted = previousStatus !== "quoted" && updated.status === "quoted";
+    const explicitResendQuoted = body.sendQuoteNotification === true && updated.status === "quoted";
+    if (transitionedToQuoted || explicitResendQuoted) {
+      await notifyQuoteQuoted(snapshot, { baseUrl });
+    }
+
+    const transitionedToAccepted = previousStatus !== "accepted" && updated.status === "accepted";
+    if (transitionedToAccepted) {
+      await notifyQuoteAccepted(snapshot, { baseUrl, includeOwnerNotifications: false });
     }
 
     return NextResponse.json(updated);

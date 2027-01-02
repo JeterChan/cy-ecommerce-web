@@ -41,6 +41,7 @@ export interface AdminQuoteDetail extends AdminQuoteSummary {
   subtotalEligible: number;
   subtotalIneligible: number;
   discountRate: number;
+  discountRateOverride: number | null;
   discountAmount: number;
   shippingFee: number;
   extraFee: number;
@@ -79,6 +80,7 @@ export interface UpdateAdminQuoteInput {
   shippingFee?: number;
   extraFee?: number;
   discountRateOverride?: number | null;
+  sendQuoteNotification?: boolean;
   paymentMethod?: PaymentMethod | null;
   validUntil?: string | null;
   buyerNotes?: string;
@@ -258,6 +260,8 @@ export async function getAdminQuoteById(db: AppDb, id: string): Promise<AdminQuo
     subtotalEligible: Number(quote.subtotalEligible),
     subtotalIneligible: Number(quote.subtotalIneligible),
     discountRate: Number(quote.discountRate),
+    discountRateOverride:
+      quote.discountRateOverride !== null ? Number(quote.discountRateOverride) : null,
     discountAmount: Number(quote.discountAmount),
     shippingFee: Number(quote.shippingFee),
     extraFee: Number(quote.extraFee),
@@ -368,16 +372,25 @@ export async function updateAdminQuote(
     { shippingFee, extraFee },
   );
 
-  let discountRate = autoTotals.discountRate;
-  let discountAmount = autoTotals.discountAmount;
-  if (input.discountRateOverride !== undefined && input.discountRateOverride !== null) {
+  let effectiveDiscountRateOverride: number | null = existing.discountRateOverride;
+  if (input.discountRateOverride === null) {
+    effectiveDiscountRateOverride = null;
+  } else if (input.discountRateOverride !== undefined) {
     const override = Number(input.discountRateOverride);
     if (!Number.isFinite(override) || override <= 0 || override > 1) {
       throw new QuoteValidationError("折數必須介於 0.01 至 1.00 之間");
     }
-    discountRate = override;
-    discountAmount = Math.round(autoTotals.subtotalEligible * (1 - discountRate));
+    effectiveDiscountRateOverride = override;
   }
+
+  const discountRate =
+    effectiveDiscountRateOverride !== null
+      ? effectiveDiscountRateOverride
+      : autoTotals.discountRate;
+  const discountAmount =
+    effectiveDiscountRateOverride !== null
+      ? Math.round(autoTotals.subtotalEligible * (1 - discountRate))
+      : autoTotals.discountAmount;
 
   const totalAmount =
     autoTotals.subtotalEligible -
@@ -424,6 +437,8 @@ export async function updateAdminQuote(
         subtotalEligible: autoTotals.subtotalEligible.toFixed(2),
         subtotalIneligible: autoTotals.subtotalIneligible.toFixed(2),
         discountRate: discountRate.toFixed(4),
+        discountRateOverride:
+          effectiveDiscountRateOverride !== null ? effectiveDiscountRateOverride.toFixed(4) : null,
         discountAmount: discountAmount.toFixed(2),
         shippingFee: shippingFee.toFixed(2),
         extraFee: extraFee.toFixed(2),

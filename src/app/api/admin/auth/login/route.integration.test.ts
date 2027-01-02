@@ -83,4 +83,40 @@ describe("POST /api/admin/auth/login", () => {
     const data = await res.json();
     expect(data.error).toBeTruthy();
   });
+
+  it("enforces 5 login attempts per 15 minutes per IP and isolates different IPs", async () => {
+    const payload = { email: "owner@junying.tw", password: "WrongPassword" };
+
+    for (let i = 0; i < 5; i += 1) {
+      const res = await POST(
+        createJsonRequest("http://localhost:3000/api/admin/auth/login", {
+          method: "POST",
+          headers: { "x-forwarded-for": "192.0.2.10, 10.0.0.1" },
+          body: payload,
+        }),
+      );
+      expect(res.status).toBe(401);
+    }
+
+    const blockedRes = await POST(
+      createJsonRequest("http://localhost:3000/api/admin/auth/login", {
+        method: "POST",
+        headers: { "x-forwarded-for": "192.0.2.10" },
+        body: payload,
+      }),
+    );
+    expect(blockedRes.status).toBe(429);
+    const retryAfter = Number(blockedRes.headers.get("retry-after"));
+    expect(Number.isFinite(retryAfter)).toBe(true);
+    expect(retryAfter).toBeGreaterThan(0);
+
+    const otherIpRes = await POST(
+      createJsonRequest("http://localhost:3000/api/admin/auth/login", {
+        method: "POST",
+        headers: { "x-forwarded-for": "192.0.2.11" },
+        body: payload,
+      }),
+    );
+    expect(otherIpRes.status).toBe(401);
+  });
 });

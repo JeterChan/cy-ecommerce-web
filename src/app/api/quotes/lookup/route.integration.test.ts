@@ -75,4 +75,40 @@ describe("POST /api/quotes/lookup", () => {
     );
     expect(notFound.status).toBe(404);
   });
+
+  it("enforces 10 requests per 5 minutes per IP and isolates different IPs", async () => {
+    const payload = { quoteNumber: "QT-20261218-ZZZZZZ", contact: "0912345678" };
+
+    for (let i = 0; i < 10; i += 1) {
+      const res = await POST(
+        createJsonRequest("http://localhost:3000/api/quotes/lookup", {
+          method: "POST",
+          headers: { "x-forwarded-for": "198.51.100.10, 10.0.0.1" },
+          body: payload,
+        }),
+      );
+      expect(res.status).toBe(404);
+    }
+
+    const blockedRes = await POST(
+      createJsonRequest("http://localhost:3000/api/quotes/lookup", {
+        method: "POST",
+        headers: { "x-forwarded-for": "198.51.100.10" },
+        body: payload,
+      }),
+    );
+    expect(blockedRes.status).toBe(429);
+    const retryAfter = Number(blockedRes.headers.get("retry-after"));
+    expect(Number.isFinite(retryAfter)).toBe(true);
+    expect(retryAfter).toBeGreaterThan(0);
+
+    const otherIpRes = await POST(
+      createJsonRequest("http://localhost:3000/api/quotes/lookup", {
+        method: "POST",
+        headers: { "x-forwarded-for": "198.51.100.11" },
+        body: payload,
+      }),
+    );
+    expect(otherIpRes.status).toBe(404);
+  });
 });

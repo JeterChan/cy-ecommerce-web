@@ -160,6 +160,33 @@ describe("SMTP email & LINE owner notifications", () => {
     expect(sentLineMsgs[0]).toContain("客戶已確認報價單");
   });
 
+  it("sends only customer email when includeOwnerNotifications is false on accepted", async () => {
+    const sentEmails: EmailPayload[] = [];
+    const sentLineMsgs: string[] = [];
+
+    await notifyQuoteAccepted(
+      { ...SAMPLE_QUOTE, status: "accepted" },
+      {
+        baseUrl: "https://shop.junying.tw",
+        ownerEmail: "owner@junying.tw",
+        includeOwnerNotifications: false,
+        sendEmailImpl: async (payload) => {
+          sentEmails.push(payload);
+          return { delivered: true, mode: "smtp" };
+        },
+        sendLineImpl: async (text) => {
+          sentLineMsgs.push(text);
+          return { delivered: true, mode: "line" };
+        },
+      },
+    );
+
+    expect(sentEmails).toHaveLength(1);
+    expect(sentEmails[0].to).toBe("buyer@example.com");
+    expect(sentEmails[0].subject).toContain("訂購單");
+    expect(sentLineMsgs).toHaveLength(0);
+  });
+
   it("never throws even when both email and LINE transports fail", async () => {
     const failingEmail = async () => {
       throw new Error("SMTP connection timeout");
