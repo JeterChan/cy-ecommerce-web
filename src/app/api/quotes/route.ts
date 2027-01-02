@@ -3,11 +3,22 @@ import { getDb } from "@/db";
 import { logger } from "@/lib/logger";
 import { notifyQuoteSubmitted } from "@/lib/notifications/quote-notifications";
 import { createSubmittedQuote, QuoteValidationError, type SubmitQuoteInput } from "@/lib/quotes";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
+  const db = getDb();
+  const rateLimitResponse = await enforceRateLimit(db, request, {
+    namespace: "quotes_submit",
+    maxRequests: 5,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (rateLimitResponse) {
+    return rateLimitResponse;
+  }
+
   let body: SubmitQuoteInput;
   try {
     body = (await request.json()) as SubmitQuoteInput;
@@ -16,7 +27,6 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const db = getDb();
     const result = await createSubmittedQuote(db, body);
     logger.info(
       {

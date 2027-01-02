@@ -1,0 +1,2 @@
+ALTER TABLE "quotes" ADD COLUMN "discount_rate_override" numeric(5, 4);--> statement-breakpoint
+ALTER TABLE "quotes" ADD CONSTRAINT "chk_quotes_discount_rate_override" CHECK ("quotes"."discount_rate_override" IS NULL OR ("quotes"."discount_rate_override" > 0 AND "quotes"."discount_rate_override" <= 1));

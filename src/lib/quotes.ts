@@ -27,6 +27,7 @@ export interface SubmitQuoteInput {
   shippingAddress: string;
   paymentMethod?: PaymentMethod | null;
   buyerNotes?: string;
+  website?: string;
   items: SubmitQuoteItemInput[];
 }
 
@@ -137,6 +138,10 @@ export async function createSubmittedQuote(
   db: AppDb,
   input: SubmitQuoteInput,
 ): Promise<CreatedQuoteResult> {
+  if ((input.website ?? "").trim().length > 0) {
+    throw new QuoteValidationError("詢價單驗證失敗，請重新整理後再試");
+  }
+
   if (!VALID_CUSTOMER_TYPES.has(input.customerType)) {
     throw new QuoteValidationError("客戶類型無效");
   }

@@ -34,6 +34,7 @@ export function QuoteDrawer() {
   const [shippingAddress, setShippingAddress] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | "">("");
   const [buyerNotes, setBuyerNotes] = useState("");
+  const [website, setWebsite] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -92,6 +93,7 @@ export function QuoteDrawer() {
           shippingAddress,
           paymentMethod: paymentMethod || null,
           buyerNotes,
+          website,
           items: items.map((item) => ({
             variantId: item.variantId,
             quantity: item.quantity,
@@ -343,6 +345,21 @@ export function QuoteDrawer() {
         {step === "checkout" && (
           <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
             <div className="flex-1 space-y-3.5 overflow-y-auto p-5 text-sm">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden"
+              >
+                <label htmlFor="quote-website-hp">網站</label>
+                <input
+                  id="quote-website-hp"
+                  name="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                />
+              </div>
               {errorMsg && (
                 <div className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800">
                   {errorMsg}

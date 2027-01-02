@@ -15,10 +15,28 @@ export interface StaffSession {
   exp: number;
 }
 
+const DEV_FALLBACK_SECRET = "cy-ecommerce-dev-session-secret-change-in-prod";
+const INSECURE_SECRETS = new Set<string>([
+  DEV_FALLBACK_SECRET,
+  "change-this-to-a-long-random-secret",
+]);
+
 function getSessionSecret(override?: string): string {
-  return (
-    override ?? process.env.ADMIN_SESSION_SECRET ?? "cy-ecommerce-dev-session-secret-change-in-prod"
-  );
+  if (override !== undefined) {
+    return override;
+  }
+
+  const secret = (process.env.ADMIN_SESSION_SECRET ?? "").trim();
+  if (process.env.NODE_ENV === "production") {
+    if (!secret || secret.length < 32 || INSECURE_SECRETS.has(secret)) {
+      throw new Error(
+        "Production environment requires a strong ADMIN_SESSION_SECRET (>= 32 chars)",
+      );
+    }
+    return secret;
+  }
+
+  return secret || DEV_FALLBACK_SECRET;
 }
 
 export function hashPassword(password: string): string {

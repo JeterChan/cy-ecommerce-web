@@ -22,6 +22,7 @@ export interface QuoteNotificationSnapshot {
 export interface QuoteNotificationOptions {
   baseUrl?: string;
   ownerEmail?: string;
+  includeOwnerNotifications?: boolean;
   sendEmailImpl?: (payload: EmailPayload) => Promise<SendEmailResult>;
   sendLineImpl?: (text: string) => Promise<LinePushResult>;
 }
@@ -204,6 +205,7 @@ export async function notifyQuoteAccepted(
 ): Promise<void> {
   const baseUrl = resolveBaseUrl(options.baseUrl);
   const ownerEmail = resolveOwnerEmail(options.ownerEmail);
+  const includeOwnerNotifications = options.includeOwnerNotifications !== false;
   const emailFn = options.sendEmailImpl ?? ((p) => sendEmail(p));
   const lineFn = options.sendLineImpl ?? ((t) => sendOwnerLinePush(t));
 
@@ -237,7 +239,7 @@ export async function notifyQuoteAccepted(
     );
   }
 
-  if (ownerEmail) {
+  if (includeOwnerNotifications && ownerEmail) {
     tasks.push(
       safeEmail(
         emailFn,
@@ -259,19 +261,21 @@ export async function notifyQuoteAccepted(
     );
   }
 
-  tasks.push(
-    safeLine(
-      lineFn,
-      [
-        `【客戶已確認報價單】${quote.quoteNumber}`,
-        `客戶：${customerLabel(quote)}`,
-        `金額：NT$ ${quote.totalAmount.toLocaleString()}`,
-        `請安排備貨／製作：${adminUrl}`,
-      ].join("\n"),
-      "notification.quote_accepted_line_failed",
-      quote.quoteNumber,
-    ),
-  );
+  if (includeOwnerNotifications) {
+    tasks.push(
+      safeLine(
+        lineFn,
+        [
+          `【客戶已確認報價單】${quote.quoteNumber}`,
+          `客戶：${customerLabel(quote)}`,
+          `金額：NT$ ${quote.totalAmount.toLocaleString()}`,
+          `請安排備貨／製作：${adminUrl}`,
+        ].join("\n"),
+        "notification.quote_accepted_line_failed",
+        quote.quoteNumber,
+      ),
+    );
+  }
 
   await Promise.all(tasks);
 }

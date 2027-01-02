@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { formatCatalogCardTitle, getCatalogFilters, listCatalogProducts } from "@/lib/catalog";
 import { CatalogSearchForm } from "@/components/CatalogSearchForm";
+import { MobileCatalogFilterDrawer } from "@/components/MobileCatalogFilterDrawer";
 import { QuoteCartButton } from "@/components/QuoteCartButton";
 import { QuoteLookupButton } from "@/components/QuoteLookupButton";
 import { AddToQuoteButton } from "@/components/AddToQuoteButton";
@@ -244,6 +245,16 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         {/* Main Product Grid */}
         <main className="min-w-0 flex-1">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
+            <MobileCatalogFilterDrawer
+              attributeTags={attributeTags}
+              categories={filters.categories}
+              q={q}
+              edition={edition}
+              category={category}
+              activeTags={activeTags}
+              unpricedOnly={unpricedOnly}
+              hasAnyFilter={hasAnyFilter}
+            />
             <div>
               符合條件共{" "}
               <span className="font-bold text-slate-900">{catalog.total.toLocaleString()}</span>{" "}
